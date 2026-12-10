@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Editor (Modo Desenvolvedor)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0f0f0f; color: #e0e0e0;
+    font-family: 'Segoe UI', Inter, sans-serif;
+    min-height: 100vh; display: grid; place-items: center; padding: 24px;
+  }
+  .card {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px;
+    padding: 32px; max-width: 480px; width: 100%; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: #F85B1A; border: 1px solid #F85B1A44;
+    background: #F85B1A15; padding: 4px 10px; border-radius: 99px; margin-bottom: 14px;
+  }
+  h1 { font-size: 24px; margin-bottom: 8px; color: #fff; }
+  p { font-size: 13.5px; color: #999; line-height: 1.5; margin-bottom: 22px; }
+  button {
+    background: #F85B1A; color: #fff; border: none; border-radius: 7px;
+    padding: 11px 20px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    transition: filter .15s;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #err {
+    margin-top: 16px; padding: 10px 12px; border-radius: 6px;
+    background: #2b1414; border: 1px solid #733; color: #f99;
+    font-size: 12.5px; display: none; text-align: left;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">Modo Desenvolvedor</div>
+    <h1>Compêndio Z — Editor</h1>
+    <p id="status">Iniciando servidor local e procurando a pasta do projeto...</p>
+    <button id="btn-pick" style="display:none;">Selecionar Pasta do Compêndio</button>
+    <div id="err"></div>
+  </div>
+
+<script>
+  const statusEl = document.getElementById('status');
+  const btnPick = document.getElementById('btn-pick');
+  const errEl = document.getElementById('err');
+
+  function showErr(msg) {
+    errEl.textContent = String(msg);
+    errEl.style.display = 'block';
+  }
+
+  async function pickFolder() {
+    errEl.style.display = 'none';
+    btnPick.disabled = true;
+    try {
+      const res = await window.__TAURI__.core.invoke('pick_project_folder');
+      if (res && res.running && res.url) {
+        statusEl.textContent = 'Abrindo Editor...';
+        window.location.replace(res.url);
+      } else {
+        btnPick.disabled = false;
+      }
+    } catch (e) {
+      btnPick.disabled = false;
+      showErr(e);
+    }
+  }
+
+  btnPick.addEventListener('click', pickFolder);
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    if (!window.__TAURI__ || !window.__TAURI__.core) {
+      showErr('Bridge Tauri não detectada.');
+      return;
+    }
+    try {
+      const res = await window.__TAURI__.core.invoke('auto_start_editor');
+      if (res && res.running && res.url) {
+        window.location.replace(res.url);
+      } else {
+        statusEl.textContent = 'Selecione a pasta raiz do Compêndio Z (onde ficam db.js e db-adapter.js).';
+        btnPick.style.display = 'inline-block';
+      }
+    } catch (e) {
+      statusEl.textContent = 'Não foi possível iniciar automaticamente.';
+      btnPick.style.display = 'inline-block';
+      showErr(e);
+    }
+  });
+</script>
+</body>
+</html>

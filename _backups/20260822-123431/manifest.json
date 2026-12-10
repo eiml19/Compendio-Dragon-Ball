@@ -1,0 +1,19 @@
+{
+  "stamp": "20260822-123431",
+  "files": [
+    "db.js",
+    "db-adapter.js",
+    "filters.js"
+  ],
+  "when": "2026-08-22T12:34:31",
+  "ops": 1,
+  "maps": true,
+  "filters": [
+    "Dragon Ball Z",
+    "Saga Cell (Z)"
+  ],
+  "prevalidate": {
+    "erros": 0,
+    "avisos": 30
+  }
+}

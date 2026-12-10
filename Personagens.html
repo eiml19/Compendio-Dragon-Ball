@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Personagens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* ── LIST VIEW ── */
+#list-view { display: block; }
+#detail-view { display: none; }
+
+.list-header { margin-bottom: 32px; }
+.list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+
+/* ── CHARACTER CARD ── */
+.char-card {
+  background: var(--surface);
+  border: 1.5px solid rgba(248,91,26,0.15);
+  border-radius: 6px; overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.char-card:hover {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 1px rgba(248,91,26,0.08), 0 8px 24px rgba(0,0,0,0.4);
+  transform: translateY(-3px);
+}
+.char-card-img {
+  width: 100%; height: 160px; overflow: hidden;
+  background: #151515; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.char-card-img img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 10%;
+  transition: transform 0.4s ease;
+}
+.char-card:hover .char-card-img img { transform: scale(1.05); }
+
+/* Estrela de favorito no card */
+.fav-star {
+  position: absolute; top: 6px; right: 6px; z-index: 3;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.18);
+  color: #777; font-size: 15px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: color 0.15s, border-color 0.15s, transform 0.15s;
+}
+.fav-star:hover { transform: scale(1.15); color: #ffd23e; border-color: #ffd23e66; }
+.fav-star.faved { color: #ffd23e; border-color: #ffd23e88; text-shadow: 0 0 8px rgba(255,210,62,0.6); }
+
+/* Botão-filtro de favoritos */
+#fav-filter.active { border-color: #ffd23e; color: #ffd23e; background: rgba(255,210,62,0.08); }
+
+/* Estrela no detail view */
+.detail-fav {
+  background: none; border: none; cursor: pointer; font-size: 28px;
+  color: #555; vertical-align: middle; margin-left: 10px; line-height: 1;
+  transition: color 0.15s, transform 0.15s;
+}
+.detail-fav:hover { transform: scale(1.15); color: #ffd23e; }
+.detail-fav.faved { color: #ffd23e; text-shadow: 0 0 10px rgba(255,210,62,0.6); }
+
+/* ── Sub-aba Personagens | Fusões ── */
+.view-switch { display: flex; gap: 8px; margin: 14px 0 4px; }
+.view-btn {
+  background: var(--surface); border: 1.5px solid var(--border); color: #888;
+  padding: 8px 18px; border-radius: 20px; font-size: 13px; cursor: pointer;
+  font-family: 'Bebas Neue', sans-serif; letter-spacing: 1.5px; transition: all 0.15s;
+}
+.view-btn:hover { border-color: #666; color: #ddd; }
+.view-btn.active { border-color: var(--orange); color: var(--orange); background: rgba(248,91,26,0.08); }
+
+/* Blocos de método */
+.fusion-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0 26px; }
+@media (max-width: 640px) { .fusion-methods { grid-template-columns: 1fr; } }
+.fusion-method { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--orange); border-radius: 6px; padding: 16px 18px; }
+.fusion-method-title { font-family: 'Bebas Neue', sans-serif; font-size: 19px; letter-spacing: 1.5px; color: var(--orange); margin-bottom: 6px; }
+.fusion-method-desc { font-size: 12px; color: #999; line-height: 1.65; margin: 0; }
+
+/* Cards A + B → Resultado */
+.fusion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+@media (max-width: 520px) { .fusion-grid { grid-template-columns: 1fr; } }
+.fusion-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; transition: border-color 0.2s, transform 0.2s; }
+.fusion-card:hover { border-color: var(--orange); transform: translateY(-2px); }
+.fusion-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
+.fusion-op { font-family: 'Bebas Neue', sans-serif; font-size: 24px; color: #555; }
+.fusion-op.arrow { color: var(--orange); }
+.fusion-who { text-align: center; width: 80px; }
+.fusion-who-img { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; margin: 0 auto 5px; background: #151515; display: flex; align-items: center; justify-content: center; border: 2px solid #222; }
+.fusion-who.result .fusion-who-img { width: 80px; height: 80px; border-color: rgba(248,91,26,0.5); }
+.fusion-who-img img { width: 100%; height: 100%; object-fit: cover; }
+.fusion-who-img .ff { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: #444; }
+.fusion-who-name { font-size: 9px; color: #bbb; line-height: 1.3; }
+.fusion-meta { font-size: 11px; color: #888; line-height: 1.6; text-align: center; }
+.fusion-meta b { color: var(--orange); font-weight: 600; }
+.fusion-badge { display: inline-block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 2px; background: rgba(248,91,26,0.1); color: var(--orange); margin-bottom: 10px; }
+
+/* Aura placeholder */
+.aura-placeholder {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 4px;
+}
+.aura-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid;
+  animation: pulse-ring 3s ease-in-out infinite;
+}
+.aura-ring:nth-child(1) { width: 120px; height: 120px; animation-delay: 0s; }
+.aura-ring:nth-child(2) { width: 85px; height: 85px; animation-delay: 0.5s; }
+.aura-ring:nth-child(3) { width: 50px; height: 50px; animation-delay: 1s; }
+.aura-initial {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 40px; letter-spacing: 2px; z-index: 2;
+}
+@keyframes pulse-ring { 0%,100%{transform:scale(1);opacity:0.4} 50%{transform:scale(1.05);opacity:0.8} }
+
+.char-card-body { padding: 14px; }
+.char-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 1.5px; margin-bottom: 3px; }
+.char-card-race { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.char-card-stat { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.csk { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.csv { font-size: 9px; color: #999; font-family: 'Inter', monospace; }
+.char-card-ki { margin-top: 10px; }
+.cki-label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.cki-key { font-size: 8px; color: #555; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Inter', monospace; }
+.cki-pct { font-size: 8px; color: rgba(243,227,44,0.6); font-family: 'Inter', monospace; }
+
+.no-results { text-align: center; padding: 60px 0; color: #444; font-size: 14px; }
+
+/* ── DETAIL VIEW ── */
+.detail-back { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0; background: none; border: none; padding: 0; transition: color 0.15s; }
+.detail-back:hover { color: var(--orange); }
+
+/* Banner hero */
+.detail-banner {
+  width: 100%; height: 320px; position: relative; overflow: hidden;
+  background: #0a0a0a; margin-bottom: 0;
+  display: flex; align-items: flex-end;
+}
+.detail-banner-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center 20%;
+  filter: blur(18px) brightness(0.35) saturate(1.2);
+  transform: scale(1.08);
+}
+.detail-banner-img {
+  position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  height: 100%; max-height: 320px;
+  object-fit: contain; object-position: bottom center;
+  filter: drop-shadow(0 0 40px rgba(0,0,0,0.8));
+}
+.detail-banner-aura {
+  position: absolute; left: 50%; bottom: 0;
+  transform: translateX(-50%);
+  width: 240px; height: 320px;
+  display: flex; align-items: center; justify-content: center;
+}
+.detail-banner-aura .aura-ring { width: 200px; height: 200px; }
+.detail-banner-aura .aura-ring:nth-child(2) { width: 145px; height: 145px; }
+.detail-banner-aura .aura-ring:nth-child(3) { width: 90px; height: 90px; }
+.detail-banner-aura .aura-initial { font-size: 72px; }
+
+.detail-banner-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(10,10,10,0.55) 60%, rgba(10,10,10,0.95) 100%);
+}
+.detail-banner-content {
+  position: relative; z-index: 2; padding: 32px 32px 24px;
+  display: flex; flex-direction: column; gap: 8px; max-width: 560px;
+}
+@media (max-width: 600px) {
+  .detail-banner { height: 220px; }
+  .detail-banner-img, .detail-banner-aura { height: 90%; }
+  .detail-banner-content { padding: 16px; }
+}
+
+.detail-fullname { font-size: 10px; color: #555; font-family: 'Inter', monospace; }
+.detail-name { font-family: 'Bebas Neue', sans-serif; font-size: clamp(32px, 5vw, 56px); color: #fff; letter-spacing: 3px; line-height: 1; }
+.detail-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.detail-tag { font-size: 9px; padding: 2px 8px; border: 1px solid #2a2a2a; border-radius: 2px; color: #666; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Content below banner */
+.detail-content { background: var(--bg); padding: 32px; }
+@media (max-width: 600px) { .detail-content { padding: 20px 16px; } }
+
+.detail-bio-row { display: grid; grid-template-columns: 1fr 280px; gap: 32px; margin-bottom: 40px; }
+@media (max-width: 860px) { .detail-bio-row { grid-template-columns: 1fr; gap: 20px; } }
+.detail-bio { font-size: 13px; color: var(--muted); line-height: 1.75; }
+.detail-meta-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.detail-meta-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }
+.detail-meta-row:last-child { border-bottom: none; padding-bottom: 0; }
+.detail-meta-key { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.1em; font-family: 'Inter', monospace; }
+.detail-meta-val { font-size: 11px; color: var(--text); font-weight: 500; text-align: right; max-width: 160px; }
+
+/* Histórico de status ao longo da cronologia */
+.status-hist { display: flex; flex-wrap: wrap; gap: 18px 22px; }
+.sh-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; min-width: 130px; position: relative; }
+.sh-item:not(:last-child)::after { content: '→'; position: absolute; right: -15px; top: 50%; transform: translateY(-50%); color: #555; font-size: 15px; }
+.sh-era { font-size: 9px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.sh-item .badge { align-self: flex-start; }
+
+/* Sections */
+.detail-section { margin-bottom: 48px; }
+.detail-section-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: #fff; letter-spacing: 2px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+.detail-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.detail-era-select { font-family: 'Inter', sans-serif; font-size: 12px; letter-spacing: 0; background: #120d08; border: 1px solid var(--orange); color: var(--orange); border-radius: 4px; padding: 5px 9px; cursor: pointer; }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+@media (max-width: 500px) { .stats-grid { grid-template-columns: 1fr; } }
+
+/* Transforms */
+.transform-list { display: flex; flex-direction: column; gap: 8px; }
+.transform-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; display: flex; align-items: center; gap: 0; overflow: hidden; transition: border-color 0.2s; }
+.transform-item:hover { border-color: rgba(248,91,26,0.3); }
+.transform-img { width: 64px; height: 64px; object-fit: cover; flex-shrink: 0; background: #111; }
+.transform-img-placeholder { width: 64px; height: 64px; flex-shrink: 0; background: #111; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 22px; }
+.transform-body { flex: 1; padding: 12px 16px; }
+.transform-name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: #ddd; letter-spacing: 1px; margin-bottom: 2px; }
+.transform-cond { font-size: 10px; color: #666; font-family: 'Inter', monospace; }
+.transform-right { padding: 12px 16px; text-align: right; flex-shrink: 0; min-width: 100px; }
+.transform-mult { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; }
+.transform-ki { font-size: 9px; color: #555; font-family: 'Inter', monospace; margin-top: 2px; }
+.transform-ki-bar { width: 80px; margin-top: 4px; margin-left: auto; }
+
+/* Techniques */
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.tech-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 14px 16px; transition: border-color 0.2s; }
+.tech-card:hover { border-color: rgba(248,91,26,0.3); }
+.tech-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.tech-name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: #ddd; letter-spacing: 1px; }
+.tech-type { font-size: 8px; padding: 1px 6px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+.t-ofensiva { background: rgba(248,91,26,0.12); color: var(--orange); }
+.t-defensiva { background: rgba(50,130,255,0.1); color: #5599ff; }
+.t-passiva { background: rgba(50,200,100,0.1); color: #4caf82; }
+.t-especial { background: rgba(243,227,44,0.1); color: var(--yellow); }
+.t-suporte { background: rgba(200,150,255,0.1); color: #cc88ff; }
+.t-mobilidade { background: rgba(0,200,200,0.1); color: #44cccc; }
+.t-corpo { background: rgba(255,100,100,0.1); color: #ff6666; }
+.t-divina { background: rgba(255,200,100,0.1); color: #ffcc44; }
+.t-sacrifício { background: rgba(180,50,50,0.1); color: #cc4444; }
+.t-amplificador { background: rgba(100,255,200,0.1); color: #44ffcc; }
+.tech-desc { font-size: 11px; color: #666; line-height: 1.5; }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html" class="active">Personagens</a>
+    <a href="Transformacoes.html">Transformações</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Mundos.html">Mundos</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Batalhas.html">Batalhas</a>
+    <a href="LinhaDoTempo.html">Linha do Tempo</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<!-- LIST VIEW -->
+<div id="list-view">
+  <div class="page-inner fade-section">
+    <div class="list-header">
+      <div class="section-label">Banco de dados</div>
+      <h1 class="section-title">Personagens</h1>
+      <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace"><span id="count">0</span> personagens catalogados</p>
+      <details style="margin-top:10px;max-width:720px">
+        <summary style="cursor:pointer;color:#F85B1A;font-size:12px;letter-spacing:.03em;user-select:none">📊 Como ler a barra de Ki (escala logarítmica)</summary>
+        <p style="margin:8px 0 0;color:#999;font-size:12.5px;line-height:1.6">
+          O poder vai de ~5 (humano comum) a 1&nbsp;sextilhão (deuses). Numa barra normal, todos abaixo dos deuses ficariam
+          colados no zero. A <strong style="color:#ccc">escala logarítmica</strong> mede pela <strong style="color:#ccc">ordem de
+          grandeza</strong> (nº de dígitos): cada salto de <strong style="color:#ccc">10×</strong> ocupa o mesmo espaço na barra.
+          Por isso o "5" do Yamcha e o "1 sextilhão" do Zeno cabem na mesma régua — <strong style="color:#ccc">100%</strong> é o teto (1e22).
+        </p>
+      </details>
+      <div class="view-switch">
+        <button class="view-btn active" data-view="chars">Personagens</button>
+        <button class="view-btn" data-view="fusoes">⚡ Fusões</button>
+      </div>
+    </div>
+    <div id="chars-toolbar" style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap">
+      <div style="position:relative;flex:1;min-width:200px">
+        <input id="quick-search" type="text" class="input-field" placeholder="Filtrar por nome ou raça…" style="padding-left:36px">
+        <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#555;font-size:14px;pointer-events:none">⌕</span>
+      </div>
+      <select id="filter-race" class="select-field" style="width:160px"><option value="">Todas as raças</option></select>
+      <select id="filter-saga" class="select-field" style="width:180px"><option value="">Todas as sagas</option></select>
+      <select id="sort-by" class="select-field" style="width:220px" title="Ordenar por">
+        <option value="relevance" selected>Relevância (Popularity Poll)</option>
+        <option value="name_asc">Ordem alfabética (A-Z)</option>
+        <option value="name_desc">Ordem alfabética (Z-A)</option>
+        <option value="saga">Por saga (Clássico → GT)</option>
+      </select>
+      <button id="fav-filter" class="btn-ghost" title="Mostrar apenas favoritos">★ Favoritos</button>
+      <a href="Busca.html" style="text-decoration:none"><button class="btn-ghost">Busca Avançada →</button></a>
+    </div>
+    <div class="list-grid" id="char-grid"></div>
+    <div id="no-results" class="no-results" style="display:none">Nenhum personagem encontrado.</div>
+
+    <!-- Visão Fusões (sub-aba) -->
+    <div id="fusoes-view" style="display:none">
+      <div class="fusion-methods" id="fusion-methods"></div>
+      <div class="fusion-grid" id="fusion-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div id="detail-view">
+  <!-- Banner -->
+  <div class="detail-banner" id="detail-banner">
+    <div class="detail-banner-bg" id="detail-bg"></div>
+    <div class="detail-banner-overlay"></div>
+    <div id="detail-img-wrap"><!-- img or aura placeholder injected here --></div>
+    <div class="detail-banner-content">
+      <button class="detail-back" id="back-btn" style="color:#888">← Voltar</button>
+      <div class="detail-fullname" id="detail-fullname"></div>
+      <div class="detail-name" id="detail-name"></div>
+      <div class="detail-tags" id="detail-tags"></div>
+    </div>
+  </div>
+
+  <div class="detail-content">
+    <div class="detail-bio-row">
+      <p class="detail-bio" id="detail-bio"></p>
+      <div class="detail-meta-box" id="detail-meta"></div>
+    </div>
+
+    <div class="detail-section fade-section" id="detail-status-section" style="display:none">
+      <div class="detail-section-title">Histórico de Status</div>
+      <div class="status-hist" id="detail-status-hist"></div>
+    </div>
+    <div class="detail-section fade-section">
+      <div class="detail-section-title">Stats de Combate
+        <select id="detail-era-select" class="detail-era-select" style="display:none"></select>
+      </div>
+      <div class="stats-grid" id="detail-stats"></div>
+    </div>
+    <div class="detail-section fade-section">
+      <div class="detail-section-title">Transformações</div>
+      <div class="transform-list" id="detail-transforms"></div>
+    </div>
+    <div class="detail-section fade-section">
+      <div class="detail-section-title">Técnicas</div>
+      <div class="tech-grid" id="detail-techniques"></div>
+    </div>
+    <div class="detail-section fade-section" style="text-align:center;padding:24px 0">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Quer confrontar este guerreiro?</p>
+      <a id="compare-link" href="Comparador.html" style="text-decoration:none">
+        <button class="btn-outline">Abrir no Comparador →</button>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="personagens.js"></script>
+<script src="transformacoes.js"></script>
+<script src="tecnicas.js"></script>
+<script src="mundos.js"></script>
+<script src="db.js"></script>
+<script src="db-adapter.js"></script>
+<script src="filters.js"></script>
+<script src="extras.js"></script>
+<script>
+const LOG_MAX = Math.log10(1e22 + 1);
+function fmt(n) {
+  if (!n && n!==0) return '???';
+  n = +n || 0;
+  const units = [[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qd'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
+  for (const [div, suf] of units) {
+    if (n >= div) return (n/div).toFixed(1).replace(/\.0$/,'').replace('.', ',') + suf; // ex.: 3,3B · 65M
+  }
+  return String(Math.round(n));
+}
+function logPct(ki) { if (!ki) return null; return Math.round((Math.log10(ki+1)/LOG_MAX)*100); }
+function techTypeClass(t) { return 't-'+(t||'ofensiva').toLowerCase().replace(/ a /,'-'); }
+/* ── Favoritos (localStorage) ── */
+const FAVS_KEY = 'compendio-favs';
+function getFavs() {
+  try { return JSON.parse(localStorage.getItem(FAVS_KEY)) || []; } catch (e) { return []; }
+}
+function isFav(id) { return getFavs().includes(parseInt(id)); }
+function toggleFav(id) {
+  id = parseInt(id);
+  const favs = getFavs();
+  const i = favs.indexOf(id);
+  if (i >= 0) favs.splice(i, 1); else favs.push(id);
+  localStorage.setItem(FAVS_KEY, JSON.stringify(favs));
+  return i < 0; // true = agora é favorito
+}
+window.cardFavClick = function (ev, id) {
+  ev.stopPropagation(); // não abrir o detalhe
+  const on = toggleFav(id);
+  ev.currentTarget.classList.toggle('faved', on);
+  ev.currentTarget.textContent = on ? '★' : '☆';
+  // Se o filtro de favoritos está ativo, re-renderiza a lista
+  if (document.getElementById('fav-filter').classList.contains('active')) applyFilters();
+};
+
+/* Classe do badge de status: vermelho só para morto/absorvido; cinza para incerto; verde para o resto */
+function statusBadgeClass(s) {
+  const v = (s || '').toLowerCase();
+  if (/^morto/.test(v) || v.includes('absorvido')) return 'badge-dead';
+  if (/desaparecido|desconhecido|selado/.test(v)) return 'badge-neutral';
+  return 'badge-alive';
+}
+
+/* ── aura placeholder HTML ── */
+function auraHTML(name, color, large=false) {
+  const sz = large ? 'detail-banner-aura' : 'aura-placeholder';
+  const initSz = large ? 72 : 40;
+  const alpha = color+'33';
+  return `<div class="${sz}">
+    <div class="aura-ring" style="border-color:${color}22"></div>
+    <div class="aura-ring" style="border-color:${color}44"></div>
+    <div class="aura-ring" style="border-color:${color}66"></div>
+    <span class="aura-initial" style="color:${color}">${name[0]}</span>
+  </div>`;
+}
+
+/* ── img with fallback ── */
+function imgWithFallback(src, alt, cssClass, name, color, onError='') {
+  if (!src) return auraHTML(name, color);
+  return `<img src="${src}" alt="${alt}" class="${cssClass}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" loading="lazy">
+          <div style="display:none;position:absolute;inset:0">${auraHTML(name, color)}</div>`;
+}
+
+/* As definições de SAGA_FILTERS, SAGA_MATCHERS, RACE_ALIASES e normalizeRace
+   vivem em filters.js (fonte única, compartilhada com Busca.html). */
+
+/* ── populate filters ── */
+function populateFilters() {
+  const re = document.getElementById('filter-race');
+  const se = document.getElementById('filter-saga');
+  const racas = [...new Set(DB.characters.map(c => normalizeRace(c.race)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  racas.forEach(r => { const o=document.createElement('option'); o.value=r; o.textContent=r; re.appendChild(o); });
+  SAGA_FILTERS.forEach(([label]) => { const o=document.createElement('option'); o.value=label; o.textContent=label; se.appendChild(o); });
+}
+
+/* ── onerror handler: replace failed img with aura ── */
+window.imgFallback = function(imgEl, large) {
+  const name = imgEl.dataset.name || '';
+  const color = imgEl.dataset.color || '#F85B1A';
+  const parent = imgEl.parentNode;
+  if (parent) parent.innerHTML = auraHTML(name, color, !!large);
+};
+
+/* ── render list ── */
+function renderList(chars) {
+  const grid = document.getElementById('char-grid');
+  document.getElementById('count').textContent = chars.length;
+  document.getElementById('no-results').style.display = chars.length ? 'none' : 'block';
+  if (!chars.length) { grid.innerHTML=''; return; }
+
+  grid.innerHTML = chars.map(c => {
+    const pct = logPct(c.kiMax);
+    const pctBase = logPct(c.kiBase);
+    const color = c.color || '#F85B1A';
+    return `<div class="char-card" data-id="${c.id}">
+      <div class="char-card-img" style="background:${color}11">
+        ${c.img ? `<img src="${c.img}" alt="${c.name}" data-name="${c.name}" data-color="${color}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${c.imgPos || 'center 10%'};z-index:1" onerror="imgFallback(this)" loading="lazy">` : auraHTML(c.name, color)}
+        <button class="fav-star ${isFav(c.id) ? 'faved' : ''}" onclick="cardFavClick(event, ${c.id})" title="Favoritar" aria-label="Favoritar">${isFav(c.id) ? '★' : '☆'}</button>
+      </div>
+      <div class="char-card-body">
+        <div class="char-card-name">${c.name}</div>
+        <div class="char-card-race" style="color:${color}">${c.race}</div>
+        <div class="char-card-stat"><span class="csk">Planeta</span><span class="csv">${c.planet}</span></div>
+        <div class="char-card-stat"><span class="csk">Ki Base</span><span class="csv">${fmt(c.kiBase)}</span></div>
+        <div class="char-card-stat"><span class="csk">Status</span><span class="csv">${c.status.split(' ')[0]}</span></div>
+        ${pctBase!==null?`<div class="char-card-ki">
+          <div class="cki-label"><span class="cki-key">Ki Base</span><span class="cki-pct">${pctBase}%</span></div>
+          <div class="ki-track"><div class="ki-fill" data-pct="${pctBase}"></div></div>
+        </div>`:''}
+        ${pct!==null?`<div class="char-card-ki">
+          <div class="cki-label"><span class="cki-key">Ki Máx</span><span class="cki-pct">${pct}%</span></div>
+          <div class="ki-track"><div class="ki-fill" data-pct="${pct}"></div></div>
+        </div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.char-card').forEach(card => {
+    card.addEventListener('click', () => showDetail(card.dataset.id));
+  });
+  initKiBars();
+}
+
+/* ── detail view ── */
+function showDetail(id) {
+  const c = DB.getById(id);
+  if (!c) return;
+  history.pushState({ id }, '', '?char='+id);
+  const color = c.color || '#F85B1A';
+
+  // banner bg
+  const bg = document.getElementById('detail-bg');
+  if (c.img) { bg.style.backgroundImage = `url(${c.img})`; }
+  else { bg.style.background = `radial-gradient(circle, ${color}22 0%, #0a0a0a 60%)`; }
+
+  // banner img or aura
+  const imgWrap = document.getElementById('detail-img-wrap');
+  if (c.img) {
+    imgWrap.innerHTML = `<img class="detail-banner-img" src="${c.img}" alt="${c.name}" data-name="${c.name}" data-color="${color}" onerror="imgFallback(this, true)" loading="lazy" style="position:relative;z-index:2">`;
+  } else {
+    imgWrap.innerHTML = auraHTML(c.name, color, true);
+  }
+
+  // header
+  document.getElementById('detail-fullname').textContent = c.fullName;
+  document.getElementById('detail-name').innerHTML = `${c.name.toUpperCase()}<button class="detail-fav ${isFav(c.id) ? 'faved' : ''}" id="detail-fav-btn" title="Favoritar">${isFav(c.id) ? '★' : '☆'}</button>`;
+  document.getElementById('detail-fav-btn').addEventListener('click', ev => {
+    const on = toggleFav(c.id);
+    ev.currentTarget.classList.toggle('faved', on);
+    ev.currentTarget.textContent = on ? '★' : '☆';
+  });
+  // bio
+  document.getElementById('detail-bio').textContent = c.bio;
+
+  // ── Stats/poder por época (versão) — helpers locais (espelham o Comparador) ──
+  const statNames = { poder:'Poder', velocidade:'Velocidade', resistencia:'Resistência', tecnica:'Técnica', inteligencia:'Inteligência' };
+  const allTransfs = COMPENDIO_DB.transformacoes.filter(t => t.personagemId === c.id);
+
+  function eraStatsLocal(era) {
+    const base = { poder:+c.stats.poder||0, velocidade:+c.stats.velocidade||0, resistencia:+c.stats.resistencia||0, tecnica:+c.stats.tecnica||0, ki:+c.kiBase||0 };
+    if (!era) return base;
+    const h = (c.historico||[]).find(x => x.era === era && x.poder != null);
+    if (!h) return base;
+    const ratio = base.poder ? h.poder/base.poder : 1;
+    return { poder:h.poder, velocidade:Math.round(base.velocidade*ratio), resistencia:Math.round(base.resistencia*ratio), tecnica:Math.round(base.tecnica*ratio), ki:h.poder };
+  }
+  function transfAvailLocal(t, era) {
+    if (t.eras && t.eras.length) return !!era && t.eras.includes(era); // restrita a épocas exatas (ex.: Kaioken)
+    if ((t.multiplicador||1) === 1) return true;            // Base sempre
+    if (!t.eraDesbloqueio) return true;
+    if (typeof eraBranch !== 'function') return true;       // filters.js não carregado → não trava
+    if (!era) return eraBranch(t.eraDesbloqueio) !== 'filmez';
+    const bU = eraBranch(t.eraDesbloqueio), bE = eraBranch(era);
+    if (bU === 'trunk') return eraIndex(t.eraDesbloqueio) <= eraIndex(era);
+    return bU === bE && eraIndex(t.eraDesbloqueio) <= eraIndex(era);
+  }
+
+  function renderDetailEra(era) {
+    const es = eraStatsLocal(era);
+    const availT = allTransfs.filter(t => transfAvailLocal(t, era));
+    const maxMult = availT.reduce((mx,t) => Math.max(mx, +t.multiplicador||1), 1);
+    const kiMaxEra = Math.round(es.ki * maxMult);
+
+    // tags (status pode variar por época)
+    const hEra = era ? (c.historico||[]).find(x => x.era === era) : null;
+    const st = (hEra && hEra.status) ? hEra.status : c.status;
+    document.getElementById('detail-tags').innerHTML = [
+      `<span class="badge ${c.canon?'badge-canon':'badge-noncanon'}">${c.canon?'Canon':'Não-Canon'}</span>`,
+      `<span class="badge ${statusBadgeClass(st)}">${st}</span>`,
+      ...c.tags.map(t=>`<span class="detail-tag">${t}</span>`)
+    ].join('');
+
+    // meta
+    document.getElementById('detail-meta').innerHTML = [
+      ['Raça', c.race], ['Planeta', c.planet], ['Saga', c.saga],
+      ['Ki Base', fmt(es.ki)], ['Ki Máximo', fmt(kiMaxEra)], ['Afiliação', c.affiliation],
+    ].map(([k,v]) => `<div class="detail-meta-row">
+      <span class="detail-meta-key">${k}</span>
+      <span class="detail-meta-val">${v}</span>
+    </div>`).join('');
+
+    // stats (escalados pela época; inteligência é constante)
+    const statVals = { poder:es.poder, velocidade:es.velocidade, resistencia:es.resistencia, tecnica:es.tecnica, inteligencia:+c.stats.inteligencia||0 };
+    document.getElementById('detail-stats').innerHTML = Object.entries(statVals).map(([k,v]) => `
+      <div class="stat-row">
+        <span class="stat-label">${statNames[k]}</span>
+        <div class="stat-track"><div class="stat-fill" data-pct="${v}" style="background:${color}"></div></div>
+        <span class="stat-val">${v}</span>
+      </div>`).join('');
+
+    // transformações disponíveis na época
+    document.getElementById('detail-transforms').innerHTML = availT.length > 0
+      ? availT.map((t, i) => {
+          const imgHTML = t.img
+            ? `<img class="transform-img" src="${t.img}" alt="${t.nome}" style="object-position:${t.imgPos || 'center 10%'}" loading="lazy" onerror="this.outerHTML='<div class=&quot;transform-img-placeholder&quot; style=&quot;color:${color}&quot;>'+String(${i}+1).padStart(2,'0')+'</div>'">`
+            : `<div class="transform-img-placeholder" style="color:${color}">${String(i+1).padStart(2,'0')}</div>`;
+          const isAbs = !!t.statsAbs;
+          return `<div class="transform-item">
+            ${imgHTML}
+            <div class="transform-body">
+              <div class="transform-name">${t.nome}</div>
+              <div class="transform-cond">${t.descricao}</div>
+            </div>
+            <div class="transform-right">
+              <div class="transform-mult" style="color:${color}">${isAbs ? '—' : 'x'+t.multiplicador}</div>
+              <div class="transform-ki">${isAbs ? 'Forma' : 'Multiplicador'}</div>
+            </div>
+          </div>`;
+        }).join('')
+      : '<div style="text-align:center;color:#555;padding:24px">Nenhuma transformação catalogada</div>';
+
+    initStatBars();
+  }
+
+  // histórico de status (lê do campo unificado `historico`; só entradas que têm status)
+  const histSection = document.getElementById('detail-status-section');
+  const hist = (c.historico || []).filter(h => h.status);
+  if (hist.length) {
+    histSection.style.display = '';
+    document.getElementById('detail-status-hist').innerHTML = hist.map(h => `
+      <div class="sh-item">
+        <span class="sh-era">${h.era}</span>
+        <span class="badge ${statusBadgeClass(h.status)}">${h.status}</span>
+      </div>`).join('');
+  } else {
+    histSection.style.display = 'none';
+  }
+
+  // seletor de época/versão (mostra só se o personagem tem versões no histórico)
+  const eraSelEl = document.getElementById('detail-era-select');
+  const eras = (c.historico || []).filter(h => h.poder != null).map(h => h.era);
+  // época cujo poder == pico atual → pré-selecionada (evita opção "Pico atual" redundante)
+  const peakEra = eras.find(e => { const h=(c.historico||[]).find(x=>x.era===e); return h && +h.poder === (+c.stats.poder); });
+  if (eras.length) {
+    eraSelEl.style.display = '';
+    eraSelEl.innerHTML = (peakEra ? '' : `<option value="">⏳ Pico atual</option>`)
+      + eras.map(e => `<option value="${e}" ${e===peakEra?'selected':''}>⏳ ${e}</option>`).join('');
+    eraSelEl.onchange = () => renderDetailEra(eraSelEl.value);
+    renderDetailEra(peakEra || '');
+  } else {
+    eraSelEl.style.display = 'none';
+    eraSelEl.onchange = null;
+    renderDetailEra('');
+  }
+
+  // techniques
+  document.getElementById('detail-techniques').innerHTML = c.techniques.map(t => `
+    <div class="tech-card">
+      <div class="tech-header">
+        <span class="tech-name">${t.name}</span>
+        <span class="tech-type ${techTypeClass(t.type)}">${t.type}</span>
+      </div>
+      <p class="tech-desc">${t.desc}</p>
+    </div>`).join('');
+
+  document.getElementById('compare-link').href = 'Comparador.html?a='+id;
+
+  document.getElementById('list-view').style.display = 'none';
+  document.getElementById('detail-view').style.display = 'block';
+  window.scrollTo({ top: 0 });
+  setTimeout(() => { initKiBars(); initStatBars(); initFade(); }, 100);
+}
+
+/* ── back ── */
+document.getElementById('back-btn').addEventListener('click', () => {
+  history.pushState({}, '', location.pathname);
+  document.getElementById('list-view').style.display = 'block';
+  document.getElementById('detail-view').style.display = 'none';
+  window.scrollTo({ top: 0 });
+});
+window.addEventListener('popstate', e => {
+  if (e.state && e.state.id) showDetail(e.state.id);
+  else { document.getElementById('list-view').style.display='block'; document.getElementById('detail-view').style.display='none'; }
+});
+
+/* ── animations ── */
+function initKiBars() {
+  document.querySelectorAll('.ki-fill:not([data-animated])').forEach(el => {
+    el.dataset.animated = '1';
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(entry => { if (entry.isIntersecting) { setTimeout(()=>{ el.style.width=el.dataset.pct+'%'; },150); obs.unobserve(el); } });
+    }, { threshold: 0.3 });
+    obs.observe(el);
+  });
+}
+function initStatBars() {
+  document.querySelectorAll('.stat-fill:not([data-animated])').forEach(el => {
+    el.dataset.animated = '1';
+    setTimeout(() => { el.style.width = el.dataset.pct+'%'; }, 200);
+  });
+}
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) {
+      s.classList.add('visible'); // already in viewport — show immediately
+    } else {
+      obs.observe(s);
+    }
+  });
+}
+
+/* ── ordenação ── */
+// Ranking de relevância — base: Dragon Ball The One Worldwide Character Popularity Poll (Shueisha)
+// com inserções extras do compêndio (deuses, vilões DBS, GT, filmes etc.). Os números
+// são contínuos (1..N) — não correspondem mais ao rank exato da poll, mas à ordem de exibição.
+// Quem não está aqui fica após o último rank e é ordenado pelo fallback (kiMax ↓ → poder ↓ → nome).
+const POPULARITY_RANK = {
+  // Top Tier — protagonistas + fusões principais
+  "Son Goku": 1, "Vegeta": 2, "Gohan": 3, "Piccolo": 4,
+  "Vegito": 5, "Gogeta": 6,
+  "Trunks do Futuro": 7, "Bardock": 8, "Androide 18": 9, "Cell": 10,
+  "Freeza": 11, "Kuririn": 12, "Yamcha": 13, "Bulma": 14, "Tenshinhan": 15,
+  "Goten": 16, "Chi-Chi": 17,
+  // Deuses e vilões majores do DBS
+  "Bills": 18, "Whis": 19, "Jiren": 20, "Broly": 21, "Hit": 22, "Gohan do Futuro": 23,
+  "Androide 17": 24, "Lunch": 25, "Videl": 26, "Raditz": 27,
+  // 3rd Stage da poll
+  "Gotenks": 28, "Fazendeiro": 29, "Sr. Satan / Mr. Satan": 30, "Chaos": 31,
+  "Majin Boo Gordo (Boo Gordo)": 32, "Mestre Kame": 33,
+  "Androide 16": 34, "Mestre Karin": 35, "Uub": 36,
+  "Kaioshin do Leste / Shin": 37, "Trunks (Presente)": 38, "Mai (Presente)": 39,
+  // Arco do Black + Zamasu
+  "Goku Black": 40, "Zamasu": 41, "Zamasu Fundido": 42,
+  "Shenlong": 43, "Nappa": 44, "Capitão Ginyu": 45,
+  // 2nd Stage da poll
+  "Tao Pai Pai": 46, "Puar": 47, "Pan": 48, "Sr. Popo": 49,
+  "Androide 8": 50, "Yajirobe": 51, "Dende": 52, "Piccolo Daimaoh": 53,
+  "General Blue": 54, "Nail": 55, "Jeice": 56, "Zarbon": 57,
+  "Vovô Gohan": 58, "Senhor Kaioh do Norte": 59, "Pilaf": 60,
+  "Oolong": 61, "Dabura": 62, "Tartaruga": 63, "Burter": 64,
+  "Upa": 65, "Rikum": 66, "Nam": 67, "Kami-Sama": 68,
+  // Pós-Kami: vilões / deuses / Ginyu Force restante / coadjuvantes
+  "Toppo": 69, "Zeno-Sama": 70, "Omega Shenron": 71,
+  "Kefla": 72, "Caulifla": 73, "Kale": 74, "Cabba / Kyabe": 75,
+  "Babidi": 76, "Moro": 77, "Gamma 1": 78, "Gamma 2": 79, "Cell Max": 80,
+  "Dyspo": 81, "Janemba": 82, "Paikuhan (Pikkon)": 83,
+  "Velho Kaioshin (Elder Kai)": 84, "Kibito": 85, "Kaioshin de Kibito (Kibito Kai)": 86,
+  "Cooler": 87, "Metal Cooler": 88, "Androide 19": 89, "Dr. Gero": 90,
+  "Frost": 91, "Rei Cold": 92, "Turles (Tullece)": 93, "Guldo": 94,
+  "Rei Vegeta": 95, "Rei Yemma (Enma Daioh)": 96,
+  "Cheelai": 97, "Lemo": 98, "Rei Cutelo (Gyumao)": 99,
+  "Dr. Hedo": 100, "Magenta": 101, "Vovó Uranai": 102
+};
+
+// Rank cronológico por saga; menor = mais antigo
+function sagaRank(saga) {
+  const s = (saga || '').toLowerCase();
+  if (s.includes('gt')) return 4;
+  if (s.includes('super')) return 3;
+  if (s.includes(' z') || s.endsWith(' z') || s.includes('dragon ball z')) return 2;
+  if (s.includes('clássico') || s.includes('classico') || s === 'dragon ball') return 1;
+  if (s.includes('filme') || s.includes('especial') || s.includes('movie')) return 3.5; // entre Super e GT
+  if (s.includes('daima')) return 3.7;
+  if (s.includes('lore') || s.includes('expandida')) return 5;
+  return 6; // fallback no fim
+}
+
+function applySort(list, mode) {
+  const arr = list.slice();
+  switch (mode) {
+    case 'name_desc':
+      return arr.sort((a, b) => b.name.localeCompare(a.name, 'pt-BR'));
+    case 'saga':
+      return arr.sort((a, b) => {
+        const r = sagaRank(a.saga) - sagaRank(b.saga);
+        return r !== 0 ? r : a.name.localeCompare(b.name, 'pt-BR');
+      });
+    case 'name_asc':
+      return arr.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    case 'relevance':
+    default: {
+      const INF = Number.MAX_SAFE_INTEGER;
+      return arr.sort((a, b) => {
+        const ra = POPULARITY_RANK[a.name] ?? INF;
+        const rb = POPULARITY_RANK[b.name] ?? INF;
+        if (ra !== rb) return ra - rb;
+        // Fallback (para os fora da poll ou empates): kiMax ↓ → poder ↓ → nome
+        return (b.kiMax || 0) - (a.kiMax || 0)
+            || (b.stats?.poder || 0) - (a.stats?.poder || 0)
+            || a.name.localeCompare(b.name, 'pt-BR');
+      });
+    }
+  }
+}
+
+/* ── filters ── */
+function applyFilters() {
+  const q = (document.getElementById('quick-search').value || '').trim().toLowerCase();
+  const raceSel = document.getElementById('filter-race').value;
+  const sagaSel = document.getElementById('filter-saga').value;
+  const sagaFn = sagaSel ? SAGA_MATCHERS.get(sagaSel) : null;
+  const favOnly = document.getElementById('fav-filter').classList.contains('active');
+  const favs = favOnly ? getFavs() : [];
+  const filtered = DB.characters.filter(c => {
+    if (q) {
+      const hay = (c.name + ' ' + (c.race||'')).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (raceSel && normalizeRace(c.race) !== raceSel) return false;
+    if (sagaFn && !sagaFn(c)) return false;
+    if (favOnly && !favs.includes(c.id)) return false;
+    return true;
+  });
+  const sorted = applySort(filtered, document.getElementById('sort-by').value);
+  renderList(sorted);
+}
+document.getElementById('quick-search').addEventListener('input', applyFilters);
+document.getElementById('filter-race').addEventListener('change', applyFilters);
+document.getElementById('filter-saga').addEventListener('change', applyFilters);
+document.getElementById('sort-by').addEventListener('change', applyFilters);
+document.getElementById('fav-filter').addEventListener('click', e => {
+  e.currentTarget.classList.toggle('active');
+  applyFilters();
+});
+
+/* ── Sub-aba Fusões ── */
+function setView(view) {
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  const chars = view === 'chars';
+  document.getElementById('chars-toolbar').style.display = chars ? 'flex' : 'none';
+  document.getElementById('char-grid').style.display = chars ? '' : 'none';
+  document.getElementById('no-results').style.display = 'none';
+  document.getElementById('fusoes-view').style.display = chars ? 'none' : 'block';
+  if (chars) applyFilters();
+  else renderFusoes();
+}
+
+let _fusoesRendered = false;
+function renderFusoes() {
+  if (_fusoesRendered) return;
+  _fusoesRendered = true;
+  const charByName = new Map(COMPENDIO_DB.characters.map(c => [c.name, c]));
+  const who = (nome, result = false) => {
+    const c = charByName.get(nome);
+    const media = (c && c.img)
+      ? `<img src="${c.img}" alt="${nome}" style="object-position:${c.imgPos || 'center 10%'}" loading="lazy" onerror="this.outerHTML='<span class=&quot;ff&quot;>${(nome[0] || '?')}</span>'">`
+      : `<span class="ff">${nome[0] || '?'}</span>`;
+    const inner = `<div class="fusion-who-img">${media}</div><div class="fusion-who-name">${nome}</div>`;
+    return `<div class="fusion-who ${result ? 'result' : ''}">${c ? `<a href="Personagens.html?char=${c.id}" style="text-decoration:none">${inner}</a>` : inner}</div>`;
+  };
+
+  document.getElementById('fusion-methods').innerHTML = FUSOES_METODOS.map(m => `
+    <div class="fusion-method">
+      <div class="fusion-method-title">${m.icone} ${m.metodo}</div>
+      <p class="fusion-method-desc">${m.descricao}</p>
+    </div>`).join('');
+
+  document.getElementById('fusion-grid').innerHTML = FUSOES.map(f => `
+    <div class="fusion-card">
+      <div style="text-align:center"><span class="fusion-badge">${f.metodo}</span></div>
+      <div class="fusion-row">
+        ${who(f.componentes[0])}
+        <span class="fusion-op">+</span>
+        ${who(f.componentes[1])}
+        <span class="fusion-op arrow">→</span>
+        ${who(f.resultado, true)}
+      </div>
+      <div class="fusion-meta"><b>Duração:</b> ${f.duracao}${f.obs ? `<br>${f.obs}` : ''}</div>
+    </div>`).join('');
+}
+
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => setView(btn.dataset.view));
+});
+
+/* ── konami ── */
+function initKonami() {
+  const SEQ=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf=[];
+  const overlay=document.getElementById('super-overlay'), hint=document.getElementById('konami-hint');
+  document.addEventListener('keydown', e=>{
+    buf=[...buf,e.key].slice(-10);
+    if(SEQ.slice(0,buf.length).join(',')===buf.join(',')) hint.classList.add('lit'); else hint.classList.remove('lit');
+    if(buf.join(',')===SEQ.join(',')){overlay.classList.remove('active');void overlay.offsetWidth;overlay.classList.add('active');hint.classList.remove('lit');buf=[];setTimeout(()=>overlay.classList.remove('active'),3000);}
+  });
+}
+
+// Inicializa DB e renderiza (DB é construído por db-adapter.js)
+if (window.DB) {
+  populateFilters();
+  // Deep link: ?saga=<label> pré-seleciona o filtro de saga (usado pela Linha do Tempo)
+  const urlParams = new URLSearchParams(location.search);
+  const urlSaga = urlParams.get('saga');
+  if (urlSaga && SAGA_MATCHERS.has(urlSaga)) document.getElementById('filter-saga').value = urlSaga;
+  applyFilters();          // aplica sort padrão (alfabético A-Z)
+  initFade();
+  initKonami();
+  const urlChar = urlParams.get('char');
+  if (urlChar && DB.getById(urlChar)) showDetail(urlChar);
+  // Deep link: ?view=fusoes abre direto na sub-aba de Fusões
+  if (urlParams.get('view') === 'fusoes') setView('fusoes');
+}
+</script>
+</body>
+</html>

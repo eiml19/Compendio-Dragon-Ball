@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Comparador de Poder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; display: flex; flex-direction: column; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* ── Ordem das seções ──
+   Padrão (escolhendo): arena de seleção → roster. Comparação e transformações ocultas.
+   Com os dois escolhidos (.both-selected): comparação no topo → transformações → roster. */
+.select-arena { order: 1; }
+.roster { order: 2; }
+#comparison-container { order: 3; display: none; }
+#transf-band { order: 4; display: none; }
+
+.page-inner.both-selected .select-arena { display: none; }
+.page-inner.both-selected #comparison-container { display: block; order: 1; }
+.page-inner.both-selected #transf-band { display: block; order: 2; }
+.page-inner.both-selected .roster { order: 3; }
+
+#transf-band { margin-bottom: 36px; }
+.transf-band-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+/* Cada seletor fixa sua coluna: assim o do Guerreiro 2 fica sempre sob o Guerreiro 2,
+   mesmo quando o Guerreiro 1 não tem transformação/época (seletor oculto) */
+#transf-band #fighter1-transf { grid-column: 1; }
+#transf-band #fighter2-transf { grid-column: 2; }
+@media (max-width: 640px) {
+  .transf-band-inner { grid-template-columns: 1fr; }
+  #transf-band #fighter1-transf, #transf-band #fighter2-transf { grid-column: auto; }
+}
+#transf-band .transformacao-selector { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+#transf-band .transformacao-label { font-size: 11px; letter-spacing: 0.06em; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+#transf-band .transformacao-options { flex-direction: row; flex-wrap: wrap; }
+#transf-band .transf-btn { flex: 0 1 auto; }
+
+/* ── Toggle de modo 1v1 / 3v3 ── */
+.mode-toggle { display: flex; gap: 8px; margin-bottom: 20px; order: 0; }
+.mode-btn {
+  background: var(--surface); border: 1.5px solid var(--border); color: #888;
+  padding: 8px 18px; border-radius: 20px; font-size: 12px; cursor: pointer;
+  font-family: 'Bebas Neue', sans-serif; letter-spacing: 1.5px; transition: all 0.15s;
+}
+.mode-btn:hover { border-color: #666; color: #ddd; }
+.mode-btn.active { border-color: var(--orange); color: var(--orange); background: rgba(248,91,26,0.08); }
+
+/* ── Arena de times (3v3) ── */
+#team-arena { display: none; grid-template-columns: 1fr 60px 1fr; gap: 18px; align-items: stretch; margin-bottom: 24px; order: 1; }
+@media (max-width: 680px) { #team-arena { grid-template-columns: 1fr 1fr; gap: 12px; } }
+.team-panel { background: var(--surface); border: 2px solid var(--border); border-radius: 10px; padding: 14px; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.team-panel[data-team="1"].active { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(248,91,26,0.18); }
+.team-panel[data-team="2"].active { border-color: #36a3ff; box-shadow: 0 0 0 3px rgba(54,163,255,0.18); }
+.team-slots { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.team-slot { display: flex; align-items: center; gap: 10px; background: #0a0a0a; border: 1px solid var(--border); border-radius: 8px; padding: 8px; position: relative; }
+.team-slot-img { width: 52px; height: 52px; border-radius: 6px; overflow: hidden; background: #151515; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.team-slot-img img { width: 100%; height: 100%; object-fit: cover; }
+.team-slot-info { flex: 1; min-width: 0; }
+.team-slot-name { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 1px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-slot-select { width: 100%; margin-top: 4px; background: #151515; border: 1px solid var(--border); color: #aaa; border-radius: 4px; padding: 4px 6px; font-size: 10px; font-family: 'Inter', monospace; }
+.team-slot-remove { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.25); color: #ccc; font-size: 12px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.team-slot-remove:hover { background: var(--orange); border-color: var(--orange); color: #fff; }
+.team-slot.empty { justify-content: center; color: #444; font-size: 11px; font-family: 'Inter', monospace; min-height: 68px; border-style: dashed; }
+.team-slot.empty img { width: 36px; height: 36px; object-fit: contain; opacity: 0.5; }
+
+/* Visibilidade por modo */
+.page-inner.mode-3v3 .select-arena { display: none !important; }
+.page-inner.mode-3v3 #transf-band { display: none !important; }
+.page-inner.mode-3v3 #team-arena { display: grid; }
+.page-inner.mode-3v3.both-selected #comparison-container { display: block; order: 1; }
+.page-inner.mode-3v3.both-selected #team-arena { order: 2; }
+.page-inner.mode-3v3.both-selected .roster { order: 3; }
+
+/* Card de time na comparação */
+.team-members { margin: 14px 0 18px; display: flex; flex-direction: column; gap: 6px; }
+.team-member-row { display: flex; align-items: center; gap: 10px; background: #0a0a0a; border: 1px solid #1a1a1a; border-radius: 6px; padding: 6px 10px; }
+.team-member-row img { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; }
+.team-member-name { flex: 1; font-size: 11px; color: #ddd; }
+.team-member-form { font-size: 9px; color: #777; }
+.team-member-ki { font-family: 'Bebas Neue', sans-serif; font-size: 14px; color: var(--orange); letter-spacing: 1px; }
+
+/* ── Arena de seleção (estilo FighterZ) ── */
+.select-arena { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 18px; align-items: stretch; margin-bottom: 24px; }
+@media (max-width: 680px) { .select-arena { grid-template-columns: 1fr 1fr; gap: 12px; } .vs-divider { display: none; } }
+
+.fighter-slot { background: var(--surface); border: 2px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.fighter-slot[data-slot="1"].active { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(248,91,26,0.18); }
+.fighter-slot[data-slot="2"].active { border-color: #36a3ff; box-shadow: 0 0 0 3px rgba(54,163,255,0.18); }
+.fighter-slot-tag { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.fighter-slot[data-slot="1"] .fighter-slot-tag { color: var(--orange); }
+.fighter-slot[data-slot="2"] .fighter-slot-tag { color: #36a3ff; }
+.slot-token { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-family: 'Inter', sans-serif; font-weight: 700; }
+.fighter-slot[data-slot="1"] .slot-token { background: var(--orange); }
+.fighter-slot[data-slot="2"] .slot-token { background: #36a3ff; }
+.slot-portrait { width: 100%; aspect-ratio: 1 / 1; max-height: 200px; background: #0a0a0a; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; }
+.slot-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.slot-empty { font-family: 'Bebas Neue', sans-serif; font-size: 64px; color: #2a2a2a; }
+.slot-ph { width: 74%; height: 74%; object-fit: contain; opacity: 0.9; }
+.slot-name { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: #fff; letter-spacing: 1.5px; margin-top: 10px; min-height: 24px; }
+.slot-race { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* ── Roster (grade de retratos) ── */
+.roster { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 36px; }
+.roster-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.roster-title { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 1.5px; color: #fff; }
+.roster-hint { font-size: 10px; color: #888; font-family: 'Inter', monospace; text-transform: uppercase; letter-spacing: 0.06em; }
+.roster-search { margin-left: auto; background: #0a0a0a; border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; color: var(--text); font-size: 12px; font-family: 'Inter', monospace; min-width: 180px; }
+.roster-search::placeholder { color: #555; }
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; max-height: 430px; overflow-y: auto; padding: 2px; }
+.roster-cell { position: relative; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; cursor: pointer; background: #0a0a0a; border: 2px solid transparent; transition: transform 0.12s, border-color 0.12s; }
+.roster-cell:hover { transform: translateY(-2px); border-color: #666; z-index: 2; }
+.roster-cell img { width: 100%; height: 100%; object-fit: cover; }
+.roster-cell .cell-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 26px; background: #111; }
+.roster-cell .cell-name { position: absolute; left: 0; right: 0; bottom: 0; font-size: 8px; line-height: 1.15; padding: 3px; background: linear-gradient(transparent, rgba(0,0,0,0.88)); color: #ddd; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Inter', sans-serif; }
+.roster-cell.sel-1 { border-color: var(--orange); }
+.roster-cell.sel-2 { border-color: #36a3ff; }
+.roster-cell .pick-badge { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; z-index: 3; }
+.roster-cell.sel-1 .pick-badge { background: var(--orange); }
+.roster-cell.sel-2 .pick-badge { background: #36a3ff; }
+
+.transformacao-selector { margin-bottom: 0; }
+.transformacao-label { font-size: 9px; color: #666; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; font-weight: 500; }
+.transformacao-options { display: flex; flex-direction: column; gap: 6px; }
+.transf-btn { background: #0a0a0a; border: 1px solid var(--border); color: #888; padding: 8px 10px; border-radius: 3px; font-size: 10px; cursor: pointer; transition: all 0.15s; text-align: left; font-family: 'Inter', monospace; }
+.transf-btn:hover { border-color: #555; color: var(--text); }
+.transf-btn.active { border-color: var(--orange); background: rgba(248,91,26,0.1); color: var(--orange); font-weight: 600; }
+
+/* Seletor de época */
+.era-select { flex: 1 0 100%; background: #120d08; border: 1px solid var(--orange); color: var(--orange); border-radius: 4px; padding: 7px 10px; font-size: 11px; font-family: 'Inter', monospace; margin-bottom: 6px; cursor: pointer; }
+.fighter-card-era { font-size: 10px; color: var(--orange); letter-spacing: 0.04em; margin: -8px 0 14px; }
+
+.vs-divider { display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; color: #555; font-size: 24px; letter-spacing: 2px; }
+
+.comp-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
+@media (max-width: 640px) { .comp-comparison { grid-template-columns: 1fr; } }
+
+.fighter-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.fighter-card-img { width: 100%; height: 240px; background: #0a0a0a; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 96px; color: rgba(248,91,26,0.25); position: relative; overflow: hidden; }
+.fighter-card-img img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.25s ease; }
+.remove-fighter { position: absolute; top: 8px; right: 8px; z-index: 5; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.35); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s, transform 0.15s, border-color 0.15s; }
+.remove-fighter:hover { background: var(--orange); border-color: var(--orange); transform: scale(1.1); }
+.fighter-card-body { padding: 24px; }
+
+.fc-techs { margin-top: 18px; padding-top: 14px; border-top: 1px solid #1a1a1a; }
+.fc-techs-label { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.fc-techs-label::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.fc-tech { padding: 8px 10px; background: #0a0a0a; border: 1px solid #1a1a1a; border-radius: 3px; margin-bottom: 6px; }
+.fc-tech-name { font-size: 11px; color: #eee; font-weight: 600; }
+.fc-tech-meta { font-size: 9px; color: #666; margin-top: 2px; font-family: 'Inter', monospace; }
+.fc-techs-empty { font-size: 10px; color: #444; font-style: italic; padding: 6px 0; }
+.fighter-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: #fff; letter-spacing: 2px; margin-bottom: 4px; }
+.fighter-card-transf { font-size: 12px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; font-weight: 600; }
+.fighter-card-race { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 16px; }
+
+.stat-group { margin-bottom: 16px; }
+.stat-label { font-size: 9px; color: #666; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.stat-value { font-family: 'Inter', monospace; color: #fff; font-weight: 600; }
+.stat-bar { width: 100%; height: 6px; background: #0a0a0a; border-radius: 3px; overflow: hidden; }
+.stat-fill { height: 100%; background: linear-gradient(90deg, #F85B1A, #ff9944); transition: width 0.4s ease-out; }
+.ki-log-group { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid #1f1f1f; }
+.ki-log-group .stat-bar { height: 10px; }
+.ki-log-line { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13px; color: #34d399; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.ki-log-pct { font-family: 'Bebas Neue', sans-serif; font-size: 34px; line-height: 1; color: #22c55e; letter-spacing: 1px; text-shadow: 0 0 14px rgba(34,197,94,0.45); }
+.ki-log-fill { background: linear-gradient(90deg, #16a34a, #4ade80) !important; box-shadow: 0 0 10px rgba(34,197,94,0.4); }
+
+.power-compare { background: #0a0a0a; border: 1px solid var(--border); border-radius: 4px; padding: 16px; margin-top: 20px; text-align: center; }
+.power-compare-label { font-size: 9px; color: #666; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.power-compare-result { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: #F85B1A; letter-spacing: 1.5px; }
+
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; }
+.empty-state-icon { font-size: 48px; opacity: 0.2; margin-bottom: 16px; }
+.empty-state-text { font-size: 14px; color: #555; }
+
+.clear-btn { background: none; border: 1px solid var(--border); color: #666; padding: 8px 14px; border-radius: 4px; font-size: 10px; cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 12px; width: 100%; }
+.clear-btn:hover { border-color: #F85B1A; color: #F85B1A; }
+
+.multiplicador-badge { font-size: 9px; color: #aaa; margin-top: 8px; padding-top: 8px; border-top: 1px solid #1a1a1a; }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Transformacoes.html">Transformações</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Mundos.html">Mundos</a>
+    <a href="Comparador.html" class="active">Comparador</a>
+    <a href="Batalhas.html">Batalhas</a>
+    <a href="LinhaDoTempo.html">Linha do Tempo</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div style="margin-bottom:28px">
+    <div class="section-label">Análise</div>
+    <h1 class="section-title">Comparador de Poder</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace">Selecione dois personagens e suas transformações para comparar</p>
+  </div>
+
+  <!-- Toggle de modo -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" data-mode="1v1">1 vs 1</button>
+    <button class="mode-btn" data-mode="3v3">Time 3 vs 3</button>
+  </div>
+
+  <!-- Arena de times (3v3) -->
+  <div id="team-arena">
+    <div class="team-panel" data-team="1" id="team-1">
+      <div class="fighter-slot-tag" style="color:var(--orange)"><span class="slot-token" style="background:var(--orange)">1</span> Time 1</div>
+      <div class="team-slots" id="team-1-slots"></div>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="team-panel" data-team="2" id="team-2">
+      <div class="fighter-slot-tag" style="color:#36a3ff"><span class="slot-token" style="background:#36a3ff">2</span> Time 2</div>
+      <div class="team-slots" id="team-2-slots"></div>
+    </div>
+  </div>
+
+  <!-- Arena de seleção -->
+  <div class="select-arena">
+    <div class="fighter-slot" data-slot="1" id="slot-1">
+      <div class="fighter-slot-tag"><span class="slot-token">1</span> Guerreiro 1</div>
+      <div class="slot-portrait" id="slot-1-portrait"><img class="slot-ph" src="images/pngwing.com.png" alt="Sem personagem"></div>
+      <div class="slot-name" id="slot-1-name">Selecionar</div>
+      <div class="slot-race" id="slot-1-race">escolha no roster abaixo</div>
+    </div>
+
+    <div class="vs-divider">VS</div>
+
+    <div class="fighter-slot" data-slot="2" id="slot-2">
+      <div class="fighter-slot-tag"><span class="slot-token">2</span> Guerreiro 2</div>
+      <div class="slot-portrait" id="slot-2-portrait"><img class="slot-ph" src="images/pngwing.com.png" alt="Sem personagem"></div>
+      <div class="slot-name" id="slot-2-name">Selecionar</div>
+      <div class="slot-race" id="slot-2-race">escolha no roster abaixo</div>
+    </div>
+  </div>
+
+  <!-- Roster de personagens -->
+  <div class="roster">
+    <div class="roster-bar">
+      <span class="roster-title">Roster</span>
+      <span class="roster-hint" id="roster-hint">Selecionando: Guerreiro 1</span>
+      <input type="text" class="roster-search" id="roster-search" placeholder="Buscar personagem…">
+    </div>
+    <div class="roster-grid" id="roster-grid"></div>
+  </div>
+
+  <!-- Comparison -->
+  <div id="comparison-container">
+    <div class="empty-state">
+      <div class="empty-state-icon">⚔️</div>
+      <div class="empty-state-text">Selecione dois personagens para começar a comparação</div>
+    </div>
+  </div>
+
+  <!-- Transformações (aparece abaixo da comparação quando os dois estão escolhidos) -->
+  <div id="transf-band">
+    <div class="transf-band-inner">
+      <div class="transformacao-selector" id="fighter1-transf" style="display:none">
+        <div class="transformacao-label" style="color:var(--orange)"><span class="slot-token" style="background:var(--orange)">1</span> Transformação — Guerreiro 1</div>
+        <div class="transformacao-options" id="fighter1-transf-options"></div>
+      </div>
+      <div class="transformacao-selector" id="fighter2-transf" style="display:none">
+        <div class="transformacao-label" style="color:#36a3ff"><span class="slot-token" style="background:#36a3ff">2</span> Transformação — Guerreiro 2</div>
+        <div class="transformacao-options" id="fighter2-transf-options"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="personagens.js"></script>
+<script src="transformacoes.js"></script>
+<script src="tecnicas.js"></script>
+<script src="mundos.js"></script>
+<script src="db.js"></script>
+<script src="db-adapter.js"></script>
+<script src="filters.js"></script>
+<script>
+const state = {
+  fighter1: null,
+  fighter2: null,
+  transf1: null,
+  transf2: null,
+  activeSlot: 1,
+  era1: '', era2: '',   // época selecionada por lutador ('' = pico atual)
+  mode: '1v1',          // '1v1' | '3v3'
+  team1: [],            // [{charId, transfId|null, era}] (máx 3)
+  team2: [],
+  activeTeam: 1
+};
+
+const DB = {
+  personagens: [],
+  transformacoes: [],
+  init: function() {
+    if (typeof COMPENDIO_DB === 'undefined') return 0;
+    this.personagens = COMPENDIO_DB.characters;
+    this.transformacoes = COMPENDIO_DB.transformacoes;
+    return this.personagens.length;
+  },
+  getById: function(id) {
+    return this.personagens.find(p => p.id === parseInt(id));
+  },
+  getTransfById: function(id) {
+    return this.transformacoes.find(t => t.id === parseInt(id));
+  },
+  getTransfByCharId: function(charId) {
+    return this.transformacoes.filter(t => t.personagemId === parseInt(charId));
+  }
+};
+
+const count = DB.init();
+console.log(`✅ ${count} personagens carregados para comparação`);
+
+/* Escala logarítmica de poder (mesma do resto do site): 100% = teto 1e22. */
+const LOG_MAX = Math.log10(1e22 + 1);
+function logPct(n) { if (!n || n <= 0) return 0; return Math.min(100, Math.round((Math.log10(n + 1) / LOG_MAX) * 100)); }
+function fmt(n) {
+  n = +n || 0;
+  const units = [[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qd'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
+  for (const [div, suf] of units) {
+    if (n >= div) return (n/div).toFixed(1).replace(/\.0$/,'').replace('.', ',') + suf; // ex.: 3,3B · 65M
+  }
+  return String(Math.round(n));
+}
+
+/* ── Stats por época ──
+   effectiveStats: troca a base pelo poder daquela época; Vel/Res/Téc escalam proporcionalmente.
+   transfAvailable: trava as transformações por época de desbloqueio (Base sempre liberada). */
+function effectiveStats(char, era) {
+  const base = { poder:+char.poder||0, velocidade:+char.velocidade||0, resistencia:+char.resistencia||0, tecnica:+char.tecnica||0, kiBase:+char.kiBase||0 };
+  if (!era) return base;
+  const h = (char.historico || []).find(x => x.era === era && x.poder != null);
+  if (!h) return base;
+  const ratio = base.poder ? h.poder / base.poder : 1;
+  return { poder: h.poder, velocidade: Math.round(base.velocidade*ratio), resistencia: Math.round(base.resistencia*ratio), tecnica: Math.round(base.tecnica*ratio), kiBase: h.poder };
+}
+function eraOptions(char) { return (char.historico || []).filter(h => h.poder != null).map(h => h.era); }
+// Multiplicadores por stat de uma transformação. Padrão: poder/vel/res = multiplicador, técnica = 1.
+// Uma forma pode sobrescrever via `mults` (ex.: Hit auto-evolução afeta Vel/Téc forte e Poder pouco).
+function statMults(transf) {
+  const m = (transf && transf.multiplicador) || 1;
+  const o = (transf && transf.mults) || {};
+  return { p: o.poder ?? m, v: o.velocidade ?? m, r: o.resistencia ?? m, t: o.tecnica ?? 1 };
+}
+// Stats finais de um lutador numa forma/época. Formas "Mini" (Daima) carregam `statsAbs`
+// com valores absolutos próprios — usados direto, ignorando o cálculo base×multiplicador.
+function formStats(char, era, transf) {
+  if (transf && transf.statsAbs) {
+    const a = transf.statsAbs;
+    return { poder: +a.poder || 0, velocidade: +a.velocidade || 0, resistencia: +a.resistencia || 0, tecnica: +a.tecnica || 0, ki: +a.poder || 0 };
+  }
+  const eff = effectiveStats(char, era), sm = statMults(transf);
+  return { poder: eff.poder*sm.p, velocidade: eff.velocidade*sm.v, resistencia: eff.resistencia*sm.r, tecnica: eff.tecnica*sm.t, ki: eff.kiBase*sm.p };
+}
+// Sufixo "(xN)" para botões/selects — omitido em formas de stats absolutos (Mini).
+function multSuffix(t) { return (t && !t.statsAbs && t.multiplicador != null) ? ` (x${t.multiplicador})` : ''; }
+function transfAvailable(t, era) {
+  if (t.eras && t.eras.length) return !!era && t.eras.includes(era); // restrita a épocas exatas (ex.: Kaioken)
+  if ((t.multiplicador || 1) === 1) return true;    // Base sempre
+  if (!t.eraDesbloqueio) return true;               // sem tag = sempre disponível
+  // Pico atual: mostra tudo, exceto formas de filme clássico (não-canônicas, base diferente)
+  if (!era) return eraBranch(t.eraDesbloqueio) !== 'filmez';
+  const bU = eraBranch(t.eraDesbloqueio), bE = eraBranch(era);
+  // forma do tronco (compartilhada): disponível em qualquer época já alcançada
+  if (bU === 'trunk') return eraIndex(t.eraDesbloqueio) <= eraIndex(era);
+  // forma exclusiva de um ramo (Super/Daima/GT/Filme Z): só aparece no MESMO ramo
+  return bU === bE && eraIndex(t.eraDesbloqueio) <= eraIndex(era);
+}
+
+let currentFilter = '';
+
+// Fallbacks de imagem (substituem <img> quebrada por inicial)
+window.cellFail = function(img) {
+  const d = document.createElement('div');
+  d.className = 'cell-fallback';
+  d.style.color = img.dataset.color || '#F85B1A';
+  d.textContent = img.dataset.init || '?';
+  img.replaceWith(d);
+};
+window.slotFail = function(img) {
+  const s = document.createElement('span');
+  s.className = 'slot-empty';
+  s.textContent = img.dataset.init || '?';
+  img.replaceWith(s);
+};
+
+function setActiveSlot(slot) {
+  state.activeSlot = slot;
+  document.getElementById('slot-1').classList.toggle('active', slot === 1);
+  document.getElementById('slot-2').classList.toggle('active', slot === 2);
+  if (state.mode === '1v1') document.getElementById('roster-hint').textContent = 'Selecionando: Guerreiro ' + slot;
+}
+
+/* ── Modo 3v3 ── */
+function setActiveTeam(t) {
+  state.activeTeam = t;
+  document.getElementById('team-1').classList.toggle('active', t === 1);
+  document.getElementById('team-2').classList.toggle('active', t === 2);
+  if (state.mode === '3v3') document.getElementById('roster-hint').textContent = 'Selecionando: Time ' + t;
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.querySelector('.page-inner').classList.toggle('mode-3v3', mode === '3v3');
+  _wasBoth = false; // permite novo scroll quando completar no novo modo
+  if (mode === '3v3') { setActiveTeam(state.activeTeam); renderTeams(); }
+  else { setActiveSlot(state.activeSlot); }
+  renderRoster();
+  renderComparison();
+}
+
+function renderTeams() {
+  for (const t of [1, 2]) {
+    const team = state['team' + t];
+    const wrap = document.getElementById(`team-${t}-slots`);
+    const slots = [];
+    for (let i = 0; i < 3; i++) {
+      const m = team[i];
+      if (!m) {
+        slots.push(`<div class="team-slot empty"><img src="images/pngwing.com.png" alt=""> Vaga ${i + 1}</div>`);
+        continue;
+      }
+      const c = DB.getById(m.charId);
+      const eras = eraOptions(c);
+      const transfs = DB.getTransfByCharId(m.charId).filter(tr => transfAvailable(tr, m.era || ''));
+      // corrige a forma se não existir na época
+      if (m.transfId != null && !transfs.some(tr => tr.id === m.transfId)) {
+        const base = transfs.find(tr => tr.multiplicador === 1) || transfs[0];
+        m.transfId = base ? base.id : null;
+      }
+      const eraSel = eras.length ? `<select class="team-slot-select" onchange="teamEraChange(${t}, ${i}, this.value)" onclick="event.stopPropagation()">
+        <option value="" ${!m.era ? 'selected' : ''}>⏳ Pico atual</option>
+        ${eras.map(e => `<option value="${e}" ${m.era === e ? 'selected' : ''}>⏳ ${e}</option>`).join('')}
+      </select>` : '';
+      const sel = transfs.length ? `<select class="team-slot-select" onchange="teamTransfChange(${t}, ${i}, this.value)" onclick="event.stopPropagation()">
+        ${transfs.map(tr => `<option value="${tr.id}" ${m.transfId === tr.id ? 'selected' : ''}>${tr.nome}${multSuffix(tr)}</option>`).join('')}
+      </select>` : '<div class="team-member-form" style="margin-top:4px">Sem transformações</div>';
+      const init = c.name[0] || '?';
+      const media = c.img
+        ? `<img src="${c.img}" alt="${c.name}" style="object-position:${c.imgPos || 'center 10%'}" onerror="this.outerHTML='${init}'">`
+        : init;
+      slots.push(`<div class="team-slot">
+        <button class="team-slot-remove" onclick="removeTeamMember(event, ${t}, ${i})" title="Remover">×</button>
+        <div class="team-slot-img">${media}</div>
+        <div class="team-slot-info">
+          <div class="team-slot-name">${c.name}</div>
+          ${eraSel}${sel}
+        </div>
+      </div>`);
+    }
+    wrap.innerHTML = slots.join('');
+  }
+}
+
+function pickTeamFighter(id) {
+  // já está em algum time? ignora
+  if (state.team1.some(m => m.charId === id) || state.team2.some(m => m.charId === id)) return;
+  let t = state.activeTeam;
+  if (state['team' + t].length >= 3) {
+    const other = t === 1 ? 2 : 1;
+    if (state['team' + other].length >= 3) return; // os dois cheios
+    t = other;
+  }
+  const transfs = DB.getTransfByCharId(id);
+  const base = transfs.find(tr => tr.multiplicador === 1) || transfs[0] || null;
+  state['team' + t].push({ charId: id, transfId: base ? base.id : null, era: '' });
+  // cursor alterna para o outro time se houver vaga
+  const other = t === 1 ? 2 : 1;
+  setActiveTeam(state['team' + other].length < 3 ? other : t);
+  renderTeams();
+  renderRoster();
+  renderComparison();
+}
+
+window.removeTeamMember = function (ev, t, idx) {
+  ev.stopPropagation();
+  state['team' + t].splice(idx, 1);
+  setActiveTeam(t);
+  renderTeams();
+  renderRoster();
+  renderComparison();
+};
+
+window.teamTransfChange = function (t, idx, transfId) {
+  const m = state['team' + t][idx];
+  if (m) m.transfId = parseInt(transfId);
+  renderComparison();
+};
+
+window.teamEraChange = function (t, idx, era) {
+  const m = state['team' + t][idx];
+  if (m) { m.era = era; }
+  renderTeams();        // re-filtra as formas disponíveis na época
+  renderComparison();
+};
+
+/* Estatísticas somadas de um time (stats da época × mult; técnica não escala com a forma) */
+function teamStats(team) {
+  const sum = { ki: 0, p: 0, v: 0, r: 0, t: 0, membros: [] };
+  for (const m of team) {
+    const c = DB.getById(m.charId);
+    if (!c) continue;
+    const tr = m.transfId != null ? DB.getTransfById(m.transfId) : null;
+    const fs = formStats(c, m.era || '', tr);
+    const ki = fs.ki;
+    sum.ki += ki;
+    sum.p += fs.poder;
+    sum.v += fs.velocidade;
+    sum.r += fs.resistencia;
+    sum.t += fs.tecnica;
+    sum.membros.push({ c, tr, ki, era: m.era || '' });
+  }
+  return sum;
+}
+
+function renderRoster(filter = currentFilter) {
+  currentFilter = filter;
+  const q = (filter || '').toLowerCase();
+  const chars = DB.personagens.filter(c => c.name.toLowerCase().includes(q));
+  const grid = document.getElementById('roster-grid');
+  grid.innerHTML = chars.map(c => {
+    let sel = '';
+    if (state.mode === '3v3') {
+      if (state.team1.some(m => m.charId === c.id)) sel = 'sel-1';
+      else if (state.team2.some(m => m.charId === c.id)) sel = 'sel-2';
+    } else {
+      sel = (state.fighter1 && state.fighter1.id === c.id) ? 'sel-1'
+          : (state.fighter2 && state.fighter2.id === c.id) ? 'sel-2' : '';
+    }
+    const badge = sel === 'sel-1' ? '<div class="pick-badge">1</div>'
+                : sel === 'sel-2' ? '<div class="pick-badge">2</div>' : '';
+    const color = c.color || '#F85B1A';
+    const init = c.name[0] || '?';
+    const media = c.img
+      ? `<img src="${c.img}" alt="${c.name}" style="object-position:${c.imgPos || 'center 10%'}" loading="lazy" data-color="${color}" data-init="${init}" onerror="cellFail(this)">`
+      : `<div class="cell-fallback" style="color:${color}">${init}</div>`;
+    return `<div class="roster-cell ${sel}" data-id="${c.id}" title="${c.name}">${badge}${media}<div class="cell-name">${c.name}</div></div>`;
+  }).join('');
+  grid.querySelectorAll('.roster-cell').forEach(cell => {
+    cell.addEventListener('click', () => pickFighter(parseInt(cell.dataset.id)));
+  });
+}
+
+function pickFighter(id) {
+  if (state.mode === '3v3') { pickTeamFighter(id); return; }
+  const slot = state.activeSlot;
+  selectFighter(slot, id);
+  const other = slot === 1 ? 2 : 1;
+  if (!state[`fighter${other}`]) setActiveSlot(other);
+  renderRoster();
+  renderComparison();
+}
+
+function selectFighter(slot, id) {
+  const char = DB.getById(id);
+  if (!char) return;
+
+  state[`fighter${slot}`] = char;
+  state[`transf${slot}`] = null;
+  state[`era${slot}`] = '';
+
+  const init = char.name[0] || '?';
+  const portrait = document.getElementById(`slot-${slot}-portrait`);
+  portrait.innerHTML = char.img
+    ? `<img src="${char.img}" alt="${char.name}" style="object-position:${char.imgPos || 'center 10%'}" data-init="${init}" onerror="slotFail(this)">`
+    : `<span class="slot-empty">${init}</span>`;
+  document.getElementById(`slot-${slot}-name`).textContent = char.name;
+  document.getElementById(`slot-${slot}-race`).textContent = char.raca || '';
+
+  renderTransfOptions(slot);
+}
+
+function renderTransfOptions(slot) {
+  const fighter = state[`fighter${slot}`];
+  const container = document.getElementById(`fighter${slot}-transf`);
+  const optionsContainer = document.getElementById(`fighter${slot}-transf-options`);
+
+  if (!fighter) { container.style.display = 'none'; return; }
+
+  const era = state[`era${slot}`] || '';
+  const eras = eraOptions(fighter);
+  const allTransfs = DB.getTransfByCharId(fighter.id);
+  const tranfs = allTransfs.filter(t => transfAvailable(t, era));
+
+  if (allTransfs.length === 0 && eras.length === 0) { container.style.display = 'none'; return; }
+  container.style.display = 'block';
+
+  // se a forma selecionada não existe nesta época, volta para a Base disponível
+  if (state[`transf${slot}`] && !tranfs.some(t => t.id === state[`transf${slot}`].id)) state[`transf${slot}`] = null;
+  if (!state[`transf${slot}`]) state[`transf${slot}`] = tranfs.find(t => t.multiplicador === 1) || tranfs[0] || null;
+
+  // seletor de época (só se o personagem tiver histórico com poder por época)
+  const eraSel = eras.length ? `<select class="era-select" onchange="fighterEraChange(${slot}, this.value)">
+      <option value="" ${!era ? 'selected' : ''}>⏳ Época: Pico atual</option>
+      ${eras.map(e => `<option value="${e}" ${era === e ? 'selected' : ''}>⏳ ${e}</option>`).join('')}
+    </select>` : '';
+
+  optionsContainer.innerHTML = eraSel + tranfs.map(t => `
+    <button class="transf-btn ${state[`transf${slot}`] && state[`transf${slot}`].id === t.id ? 'active' : ''}" data-transf-id="${t.id}">
+      ${t.nome} <span style="opacity:0.6">${multSuffix(t)}</span>
+    </button>
+  `).join('');
+
+  optionsContainer.querySelectorAll('.transf-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state[`transf${slot}`] = DB.getTransfById(parseInt(btn.dataset.transfId));
+      renderTransfOptions(slot);
+      renderComparison();
+    });
+  });
+}
+
+window.fighterEraChange = function (slot, era) {
+  state[`era${slot}`] = era;
+  state[`transf${slot}`] = null; // reavalia a forma base válida para a época
+  renderTransfOptions(slot);
+  renderComparison();
+};
+
+let _wasBoth = false;
+function updateLayout() {
+  const both = state.mode === '3v3'
+    ? (state.team1.length > 0 && state.team2.length > 0)
+    : !!(state.fighter1 && state.fighter2);
+  document.querySelector('.page-inner').classList.toggle('both-selected', both);
+  // Rola até a comparação só no momento em que o segundo lado é preenchido (não a cada troca de transformação)
+  if (both && !_wasBoth) {
+    document.getElementById('comparison-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  _wasBoth = both;
+}
+
+/* Comparação somada dos times (3v3) */
+function renderTeamComparison(container) {
+  if (!state.team1.length || !state.team2.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">⚔️</div>
+        <div class="empty-state-text">Monte os dois times no roster abaixo (até 3 por lado)</div>
+      </div>`;
+    return;
+  }
+  const s1 = teamStats(state.team1);
+  const s2 = teamStats(state.team2);
+  const maxP = Math.max(s1.p, s2.p) || 1000;
+  const maxV = Math.max(s1.v, s2.v) || 1000;
+  const maxR = Math.max(s1.r, s2.r) || 1000;
+  const maxT = Math.max(s1.t, s2.t) || 1000;
+
+  const linStat = (label, val, max) => `
+    <div class="stat-group">
+      <div class="stat-label"><span>${label}</span><span class="stat-value">${fmt(val)}</span></div>
+      <div class="stat-bar"><div class="stat-fill" style="width: ${(val / max) * 100}%"></div></div>
+    </div>`;
+
+  container.innerHTML = `
+    <div class="comp-comparison">
+      ${[{ s: s1, n: 1, cor: 'var(--orange)' }, { s: s2, n: 2, cor: '#36a3ff' }].map(({ s, n, cor }) => `
+        <div class="fighter-card">
+          <div class="fighter-card-body">
+            <div class="fighter-card-name" style="color:${cor}">Time ${n}</div>
+            <div class="fighter-card-race">${s.membros.length} lutador${s.membros.length > 1 ? 'es' : ''}</div>
+
+            <div class="stat-group ki-log-group">
+              <div class="ki-log-line"><span class="ki-log-pct">${logPct(s.ki)}%</span> de poder em escala log</div>
+              <div class="stat-bar"><div class="stat-fill ki-log-fill" style="width: ${logPct(s.ki)}%"></div></div>
+            </div>
+
+            <div class="team-members">
+              ${s.membros.map(m => `
+                <div class="team-member-row">
+                  ${m.c.img ? `<img src="${m.c.img}" alt="${m.c.name}" style="object-position:${m.c.imgPos || 'center 10%'}">` : `<div style="width:34px;height:34px;border-radius:4px;background:#151515;display:flex;align-items:center;justify-content:center;color:#666">${m.c.name[0] || '?'}</div>`}
+                  <span class="team-member-name">${m.c.name}<div class="team-member-form">${m.tr ? m.tr.nome + multSuffix(m.tr) : 'Base'}${m.era ? ' · ⏳ ' + m.era : ''}</div></span>
+                  <span class="team-member-ki">${fmt(m.ki)}</span>
+                </div>`).join('')}
+            </div>
+
+            ${linStat('Poder (soma)', s.p, maxP)}
+            ${linStat('Velocidade (soma)', s.v, maxV)}
+            ${linStat('Resistência (soma)', s.r, maxR)}
+            ${linStat('Técnica (soma)', s.t, maxT)}
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderComparison() {
+  updateLayout();
+  const container = document.getElementById('comparison-container');
+
+  if (state.mode === '3v3') { renderTeamComparison(container); return; }
+
+  if (!state.fighter1 || !state.fighter2) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">⚔️</div>
+        <div class="empty-state-text">Selecione dois personagens para começar a comparação</div>
+      </div>
+    `;
+    return;
+  }
+  
+  const transf1 = state.transf1 || DB.getTransfByCharId(state.fighter1.id)[0];
+  const transf2 = state.transf2 || DB.getTransfByCharId(state.fighter2.id)[0];
+  
+  // Stats finais da forma+época (Pico atual se nenhuma; formas Mini usam statsAbs)
+  const fs1 = formStats(state.fighter1, state.era1, transf1);
+  const fs2 = formStats(state.fighter2, state.era2, transf2);
+
+  const poder1 = fs1.poder, poder2 = fs2.poder;
+  const maxPower = Math.max(poder1, poder2) || 1000;
+
+  const vel1 = fs1.velocidade, vel2 = fs2.velocidade;
+  const maxSpeed = Math.max(vel1, vel2) || 1000;
+
+  const res1 = fs1.resistencia, res2 = fs2.resistencia;
+  const maxRes = Math.max(res1, res2) || 1000;
+
+  const tec1 = fs1.tecnica, tec2 = fs2.tecnica;
+  const maxTec = Math.max(tec1, tec2) || 1000;
+
+  // "Poder em escala log" segue o PODER (Ki ≈ poder)
+  const ki1 = fs1.ki, ki2 = fs2.ki;
+
+  // Barra LINEAR relativa — cada stat em relação ao maior dos dois lutadores
+  const linStat = (label, val, max) => `
+    <div class="stat-group">
+      <div class="stat-label">
+        <span>${label}</span>
+        <span class="stat-value">${fmt(val)}</span>
+      </div>
+      <div class="stat-bar">
+        <div class="stat-fill" style="width: ${(val / max) * 100}%"></div>
+      </div>
+    </div>`;
+
+  container.innerHTML = `
+    <div class="comp-comparison">
+      ${[
+        { char: state.fighter1, transf: transf1, era: state.era1, p: poder1, v: vel1, r: res1, t: tec1, ki: ki1, maxP: maxPower, maxV: maxSpeed, maxR: maxRes, maxT: maxTec },
+        { char: state.fighter2, transf: transf2, era: state.era2, p: poder2, v: vel2, r: res2, t: tec2, ki: ki2, maxP: maxPower, maxV: maxSpeed, maxR: maxRes, maxT: maxTec }
+      ].map((data, idx) => `
+        <div class="fighter-card">
+          <div class="fighter-card-img">
+            <button class="remove-fighter" onclick="clearFighter(${idx + 1})" title="Remover personagem" aria-label="Remover personagem">×</button>
+            ${
+            (data.transf && data.transf.img) ? `<img src="${data.transf.img}" alt="${data.transf.nome}" style="object-position:${data.transf.imgPos || data.char.imgPos || 'center 10%'}" loading="lazy" onerror="this.outerHTML='${(data.char.name[0]||'').replace(/'/g,"\\'")}'">`
+            : (data.char.img ? `<img src="${data.char.img}" alt="${data.char.name}" style="object-position:${data.char.imgPos || 'center 10%'}" loading="lazy" onerror="this.outerHTML='${(data.char.name[0]||'').replace(/'/g,"\\'")}'">`
+            : (data.char.name[0]||''))
+          }</div>
+          <div class="fighter-card-body">
+            <div class="fighter-card-name">${data.char.name}</div>
+            ${data.transf ? `<div class="fighter-card-transf">${data.transf.nome}</div>` : ''}
+            <div class="fighter-card-race">${data.char.raca}</div>
+            <div class="fighter-card-era">⏳ ${data.era || 'Pico atual'}</div>
+
+            <div class="stat-group ki-log-group">
+              <div class="ki-log-line"><span class="ki-log-pct">${logPct(data.ki)}%</span> de poder em escala log</div>
+              <div class="stat-bar"><div class="stat-fill ki-log-fill" style="width: ${logPct(data.ki)}%"></div></div>
+            </div>
+
+            ${linStat('Poder', data.p, data.maxP)}
+            ${linStat('Velocidade', data.v, data.maxV)}
+            ${linStat('Resistência', data.r, data.maxR)}
+            ${linStat('Técnica', data.t, data.maxT)}
+
+            ${data.transf && !data.transf.statsAbs && data.transf.multiplicador > 1 ? `<div class="multiplicador-badge">Multiplicador: x${data.transf.multiplicador} (aplicado a Ki Máx, Poder, Velocidade e Resistência)</div>` : ''}
+
+            <div class="fc-techs">
+              <div class="fc-techs-label">Técnicas</div>
+              ${(data.char.tecnicas && data.char.tecnicas.length)
+                ? data.char.tecnicas.map(t => `
+                    <div class="fc-tech">
+                      <div class="fc-tech-name">${t.nome || t.name || ''}</div>
+                      <div class="fc-tech-meta">${[t.japones, t.categoria || t.tipo].filter(Boolean).join(' · ')}</div>
+                    </div>
+                  `).join('')
+                : '<div class="fc-techs-empty">Nenhuma técnica catalogada</div>'}
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function clearFighter(slot) {
+  state[`fighter${slot}`] = null;
+  state[`transf${slot}`] = null;
+  state[`era${slot}`] = '';
+  document.getElementById(`slot-${slot}-portrait`).innerHTML = '<img class="slot-ph" src="images/pngwing.com.png" alt="Sem personagem">';
+  document.getElementById(`slot-${slot}-name`).textContent = 'Selecionar';
+  document.getElementById(`slot-${slot}-race`).textContent = 'escolha no roster abaixo';
+  document.getElementById(`fighter${slot}-transf`).style.display = 'none';
+  setActiveSlot(slot);
+  renderRoster();
+  renderComparison();
+}
+
+// Clicar num slot define para qual guerreiro a próxima escolha vai
+document.getElementById('slot-1').addEventListener('click', () => setActiveSlot(1));
+document.getElementById('slot-2').addEventListener('click', () => setActiveSlot(2));
+
+// Toggle 1v1 / 3v3 e seleção de time ativo
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => setMode(btn.dataset.mode));
+});
+document.getElementById('team-1').addEventListener('click', () => setActiveTeam(1));
+document.getElementById('team-2').addEventListener('click', () => setActiveTeam(2));
+
+// Busca filtra o roster
+document.getElementById('roster-search').addEventListener('input', e => renderRoster(e.target.value));
+
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay'), hint = document.getElementById('konami-hint');
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) hint.classList.add('lit');
+    else hint.classList.remove('lit');
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active');
+      void overlay.offsetWidth;
+      overlay.classList.add('active');
+      hint.classList.remove('lit');
+      buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) {
+      s.classList.add('visible');
+    } else {
+      obs.observe(s);
+    }
+  });
+}
+
+// Initialize
+const _params = new URLSearchParams(location.search);
+const _a = _params.get('a'), _b = _params.get('b'), _era = _params.get('era');
+if (_a && DB.getById(_a)) selectFighter(1, parseInt(_a));
+if (_b && DB.getById(_b)) selectFighter(2, parseInt(_b));
+// Reviver a batalha na época correta: aplica a época a cada lutador que a possua no histórico
+if (_era) {
+  [1, 2].forEach(slot => {
+    const f = state[`fighter${slot}`];
+    if (f && eraOptions(f).includes(_era)) fighterEraChange(slot, _era);
+  });
+}
+setActiveSlot(state.fighter1 && !state.fighter2 ? 2 : 1);
+renderTeams();
+renderRoster();
+renderComparison();
+initFade();
+initKonami();
+</script>
+</body>
+</html>

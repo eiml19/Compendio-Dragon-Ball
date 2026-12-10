@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Técnicas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+.tech-layout { display: grid; grid-template-columns: 240px 1fr; gap: 28px; align-items: start; }
+@media (max-width: 800px) { .tech-layout { grid-template-columns: 1fr; } }
+
+.filter-side { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 20px; position: sticky; top: 72px; max-height: calc(100vh - 92px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2a2a2a transparent; }
+.filter-side::-webkit-scrollbar { width: 6px; }
+.filter-side::-webkit-scrollbar-track { background: transparent; }
+.filter-side::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+.filter-side::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+@media (max-width: 800px) { .filter-side { position: static; max-height: none; overflow-y: visible; } }
+.filter-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 2px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+.filter-clear { font-size: 10px; color: #555; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; background: none; border: none; transition: color 0.15s; }
+.filter-clear:hover { color: var(--orange); }
+.filter-group { margin-bottom: 16px; }
+.filter-group-label { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.filter-group-label::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { font-size: 10px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); color: #666; cursor: pointer; transition: all 0.15s; background: transparent; font-family: 'Inter', sans-serif; }
+.pill:hover { border-color: #555; color: var(--text); }
+.pill.active { border-color: var(--orange); color: var(--orange); background: rgba(248,91,26,0.08); }
+
+.results-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 8px; }
+.results-count { font-size: 12px; color: #555; font-family: 'Inter', monospace; }
+.results-count span { color: var(--orange); font-weight: 600; }
+
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+
+.technique-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; cursor: pointer; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
+.technique-card:hover { border-color: rgba(248,91,26,0.4); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.technique-card.selected { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(248,91,26,0.15); }
+
+.tech-card-img { width: 100%; height: 140px; background: #111; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tech-img-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+
+.tech-card-body { padding: 14px 16px; }
+.tech-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 1.5px; margin-bottom: 8px; }
+.tech-card-jp { font-size: 10px; color: #666; margin-bottom: 8px; }
+.tech-card-cat { font-size: 9px; color: #F85B1A; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+.tech-card-users { font-size: 9px; color: #555; }
+
+.detail-panel { position: fixed; right: 0; top: 52px; bottom: 0; width: 420px; background: #111; border-left: 1px solid var(--border); z-index: 90; overflow-y: auto; transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1); }
+.detail-panel.open { transform: translateX(0); }
+@media (max-width: 600px) { .detail-panel { width: 100%; top: 0; } }
+
+.dp-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #666; font-size: 18px; cursor: pointer; z-index: 2; transition: color 0.15s; }
+.dp-close:hover { color: var(--text); }
+.dp-img { width: 100%; height: 200px; background: #0a0a0a; display: flex; align-items: center; justify-content: center; }
+.dp-body { padding: 24px; }
+.dp-type { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+.dp-name { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: #fff; letter-spacing: 2px; margin-bottom: 12px; }
+.dp-section { margin-bottom: 20px; }
+.dp-section-title { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.dp-section-title::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.dp-users { display: flex; flex-wrap: wrap; gap: 6px; }
+.dp-user { font-size: 11px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 2px; color: var(--muted); cursor: pointer; transition: border-color 0.15s; text-decoration: none; display: inline-block; }
+.dp-user:hover { border-color: var(--orange); color: var(--orange); }
+.dp-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1a1a1a; }
+.dp-key { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.dp-val { font-size: 11px; color: var(--text); text-align: right; }
+
+.no-results { text-align: center; padding: 60px 0; }
+.no-results-icon { font-size: 32px; color: #2a2a2a; margin-bottom: 12px; }
+.no-results-text { font-size: 14px; color: #444; }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Transformacoes.html">Transformações</a>
+    <a href="Tecnicas.html" class="active">Técnicas</a>
+    <a href="Mundos.html">Mundos</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Batalhas.html">Batalhas</a>
+    <a href="LinhaDoTempo.html">Linha do Tempo</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div style="margin-bottom:28px">
+    <div class="section-label">Catálogo</div>
+    <h1 class="section-title">Técnicas</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace"><span id="count">0</span> técnicas catalogadas</p>
+  </div>
+
+  <div style="position:relative;max-width:500px;margin-bottom:28px">
+    <input id="tech-search" type="text" class="input-field" placeholder="Buscar técnica ou usuário…" style="padding-left:40px">
+    <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#555;font-size:16px;pointer-events:none">⌕</span>
+  </div>
+
+  <div class="tech-layout">
+    <aside class="filter-side">
+      <div class="filter-title">Filtros <button class="filter-clear" id="clear-all">Limpar</button></div>
+      <div class="filter-group">
+        <div class="filter-group-label">Tipo</div>
+        <div class="pill-group" id="filter-types"></div>
+      </div>
+      <div style="height:1px;background:var(--border);margin:12px 0"></div>
+      <div class="filter-group">
+        <div class="filter-group-label">Usuário</div>
+        <div class="pill-group" id="filter-users"></div>
+      </div>
+    </aside>
+
+    <div>
+      <div class="results-header">
+        <div class="results-count"><span id="result-count">0</span> resultados</div>
+      </div>
+      <div class="tech-grid" id="tech-grid"></div>
+      <div id="no-results" class="no-results" style="display:none">
+        <div class="no-results-icon">◎</div>
+        <div class="no-results-text">Nenhuma técnica encontrada.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="detail-panel" id="detail-panel">
+  <button class="dp-close" id="dp-close">✕</button>
+  <div class="dp-img">
+    <div style="font-size:48px;opacity:0.12;text-align:center">⚡</div>
+  </div>
+  <div class="dp-body">
+    <div class="dp-type" id="dp-type"></div>
+    <div class="dp-name" id="dp-name"></div>
+    <div class="dp-section">
+      <div class="dp-section-title">Usuários</div>
+      <div class="dp-users" id="dp-users"></div>
+    </div>
+    <div class="dp-section">
+      <div class="dp-section-title">Dados</div>
+      <div id="dp-rows"></div>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="personagens.js"></script>
+<script src="transformacoes.js"></script>
+<script src="tecnicas.js"></script>
+<script src="mundos.js"></script>
+<script src="db.js"></script>
+<script src="db-adapter.js"></script>
+<script>
+const state = { types: new Set(), users: new Set(), query: '' };
+
+// DB é construído por db-adapter.js (window.DB com getTecnicas, getTechById, ...).
+const count = (window.DB && window.DB.getTecnicas) ? window.DB.getTecnicas().length : 0;
+console.log(`✅ ${count} técnicas carregadas`);
+
+function buildPills() {
+  const tecnicas = DB.getTecnicas();
+  if (tecnicas.length === 0) return;
+  
+  const tipos = [...new Set(tecnicas.map(t => t.categoria))].sort();
+  const usuarios = [...new Set(tecnicas.flatMap(t => t.usuarios))].sort();
+  
+  document.getElementById('filter-types').innerHTML = tipos.map(t => 
+    `<button class="pill" data-type="${t}">${t}</button>`
+  ).join('');
+  
+  document.getElementById('filter-users').innerHTML = usuarios.map(u => 
+    `<button class="pill" data-user="${u}">${u}</button>`
+  ).join('');
+  
+  document.querySelectorAll('[data-type]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.types.has(b.dataset.type) ? state.types.delete(b.dataset.type) : state.types.add(b.dataset.type);
+      b.classList.toggle('active');
+      render();
+    });
+  });
+  
+  document.querySelectorAll('[data-user]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.users.has(b.dataset.user) ? state.users.delete(b.dataset.user) : state.users.add(b.dataset.user);
+      b.classList.toggle('active');
+      render();
+    });
+  });
+}
+
+function render() {
+  const tecnicas = DB.getTecnicas();
+  if (tecnicas.length === 0) {
+    document.getElementById('tech-grid').innerHTML = '';
+    document.getElementById('no-results').style.display = 'block';
+    return;
+  }
+  
+  let filtered = tecnicas;
+  
+  if (state.types.size > 0) {
+    filtered = filtered.filter(t => state.types.has(t.categoria));
+  }
+  if (state.users.size > 0) {
+    filtered = filtered.filter(t => t.usuarios.some(u => state.users.has(u)));
+  }
+  if (state.query) {
+    filtered = filtered.filter(t => 
+      t.nome.toLowerCase().includes(state.query.toLowerCase()) ||
+      t.japones.toLowerCase().includes(state.query.toLowerCase())
+    );
+  }
+  
+  const grid = document.getElementById('tech-grid');
+  document.getElementById('count').textContent = tecnicas.length;
+  document.getElementById('result-count').textContent = filtered.length;
+  
+  if (filtered.length === 0) {
+    grid.innerHTML = '';
+    document.getElementById('no-results').style.display = 'block';
+    return;
+  }
+  
+  document.getElementById('no-results').style.display = 'none';
+  
+  grid.innerHTML = filtered.map(t => `
+    <div class="technique-card" data-id="${t.id}">
+      <div class="tech-card-img">
+        <div class="tech-img-placeholder">
+          <div style="font-size: 32px; opacity: 0.3;">⚡</div>
+          <div style="font-size: 9px; color: #555; text-align: center;">${t.categoria}</div>
+        </div>
+      </div>
+      <div class="tech-card-body">
+        <div class="tech-card-name">${t.nome}</div>
+        <div class="tech-card-jp" style="font-size: 10px; color: #666; margin-bottom: 8px;">${t.japones || '(nome em japonês indisponível)'}</div>
+        <div class="tech-card-cat">● ${t.categoria}</div>
+        <div class="tech-card-users">
+          <strong>Usuários:</strong> ${t.usuarios.slice(0, 2).join(', ')}${t.usuarios.length > 2 ? ' +' + (t.usuarios.length - 2) : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+  
+  grid.querySelectorAll('.technique-card').forEach(card => {
+    card.addEventListener('click', () => openPanel(card.dataset.id));
+  });
+}
+
+function openPanel(id) {
+  const t = DB.getTechById(id);
+  if (!t) return;
+
+  document.querySelectorAll('.technique-card').forEach(c => c.classList.toggle('selected', c.dataset.id === id));
+
+  document.getElementById('dp-type').textContent = t.categoria;
+  document.getElementById('dp-name').textContent = t.nome;
+  
+  document.getElementById('dp-users').innerHTML = t.usuarios.map(u => {
+    const char = COMPENDIO_DB.characters.find(c => c.name === u);
+    const href = char ? `Personagens.html?char=${char.id}` : '#';
+    return `<a href="${href}" class="dp-user">${u}</a>`;
+  }).join('');
+
+  document.getElementById('dp-rows').innerHTML = [
+    ['Tipo', t.categoria],
+    ['Nome Japonês', t.japones || 'Desconhecido'],
+    ['Usuários', t.usuarios.length]
+  ].map(([k, v]) => `<div class="dp-row"><span class="dp-key">${k}</span><span class="dp-val">${v}</span></div>`).join('');
+
+  document.getElementById('detail-panel').classList.add('open');
+  history.replaceState({}, '', '?tech=' + id);
+}
+
+document.getElementById('dp-close').addEventListener('click', () => {
+  document.getElementById('detail-panel').classList.remove('open');
+  document.querySelectorAll('.technique-card').forEach(c => c.classList.remove('selected'));
+  history.replaceState({}, '', location.pathname);
+});
+
+document.getElementById('tech-search').addEventListener('input', e => { state.query = e.target.value; render(); });
+
+document.getElementById('clear-all').addEventListener('click', () => {
+  state.types.clear(); state.users.clear(); state.query = '';
+  document.getElementById('tech-search').value = '';
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  render();
+});
+
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay'), hint = document.getElementById('konami-hint');
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) hint.classList.add('lit');
+    else hint.classList.remove('lit');
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active');
+      void overlay.offsetWidth;
+      overlay.classList.add('active');
+      hint.classList.remove('lit');
+      buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) {
+      s.classList.add('visible');
+    } else {
+      obs.observe(s);
+    }
+  });
+}
+
+buildPills();
+render();
+initFade();
+initKonami();
+
+const urlTech = new URLSearchParams(location.search).get('tech');
+if (urlTech && DB.getTechById(urlTech)) openPanel(urlTech);
+</script>
+</body>
+</html>

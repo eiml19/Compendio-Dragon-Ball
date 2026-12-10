@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Transformações</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+.trans-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 20px; }
+
+.transformation-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; cursor: pointer; transition: border-color 0.2s, transform 0.2s; }
+.transformation-card:hover { border-color: rgba(248,91,26,0.4); transform: translateY(-2px); }
+
+.trans-card-img { width: 100%; height: 180px; background: #111; display: flex; align-items: center; justify-content: center; color: #333; font-size: 12px; position: relative; overflow: hidden; }
+.trans-card-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 10%; transition: transform 0.3s ease; }
+.transformation-card:hover .trans-card-img img { transform: scale(1.05); }
+
+.trans-card-body { padding: 14px 16px; }
+.trans-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 1.5px; margin-bottom: 6px; }
+.trans-card-char { font-size: 10px; color: #666; margin-bottom: 8px; }
+.trans-card-mult { font-size: 12px; color: var(--orange); font-weight: 600; margin-bottom: 6px; }
+.trans-card-desc { font-size: 9px; color: #555; line-height: 1.4; }
+
+.filter-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 20px; margin-bottom: 28px; }
+.filter-box input, .filter-box select { width: 100%; padding: 8px; margin: 8px 0; background: #1a1a1a; border: 1px solid #2a2a2a; color: #fff; border-radius: 3px; font-size: 11px; }
+
+/* DETAIL PANEL */
+.detail-panel { position: fixed; right: 0; top: 52px; bottom: 0; width: 420px; background: #111; border-left: 1px solid var(--border); z-index: 90; overflow-y: auto; transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1); }
+.detail-panel.open { transform: translateX(0); }
+@media (max-width: 600px) { .detail-panel { width: 100%; top: 0; } }
+
+.dp-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #666; font-size: 18px; cursor: pointer; z-index: 2; transition: color 0.15s; }
+.dp-close:hover { color: var(--text); }
+
+.dp-header { padding: 24px 24px 0; }
+.dp-name { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: #fff; letter-spacing: 2px; margin-bottom: 8px; }
+.dp-char { font-size: 12px; color: #888; margin-bottom: 16px; }
+
+.dp-body { padding: 24px; }
+.dp-section { margin-bottom: 20px; }
+.dp-section-title { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.dp-section-title::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.dp-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1a1a1a; }
+.dp-key { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; }
+.dp-val { font-size: 11px; color: #fff; font-weight: 500; }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Transformacoes.html" class="active">Transformações</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Mundos.html">Mundos</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Batalhas.html">Batalhas</a>
+    <a href="LinhaDoTempo.html">Linha do Tempo</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner">
+  <div style="margin-bottom:28px">
+    <div class="section-label">Catálogo</div>
+    <h1 class="section-title">Transformações</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace"><span id="count">0</span> transformações catalogadas</p>
+  </div>
+
+  <div class="filter-box">
+    <input type="text" id="search" placeholder="Buscar transformação…">
+    <select id="char-filter">
+      <option value="">Todos os personagens</option>
+    </select>
+  </div>
+
+  <div id="trans-grid" class="trans-grid"></div>
+</div>
+
+<script src="personagens.js"></script>
+<script src="transformacoes.js"></script>
+<script src="tecnicas.js"></script>
+<script src="mundos.js"></script>
+<script src="db.js"></script>
+<script src="db-adapter.js"></script>
+
+<!-- DETAIL PANEL -->
+<div id="detail-panel" class="detail-panel">
+  <button id="dp-close" class="dp-close">✕</button>
+  <div class="dp-header">
+    <div class="dp-name" id="dp-name"></div>
+    <div class="dp-char" id="dp-char"></div>
+  </div>
+  <div class="dp-body">
+    <div class="dp-section">
+      <div class="dp-section-title">Detalhes</div>
+      <div id="dp-details"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allTransformacoes = [];
+
+function inicializar() {
+  if (!window.TRANSFORMACOES_DB || !window.COMPENDIO_DB) {
+    setTimeout(inicializar, 100);
+    return;
+  }
+
+  // Construir array plano de transformações
+  const personagensComTrans = window.TRANSFORMACOES_DB.getAllPersonagensComTransformacoes();
+  allTransformacoes = [];
+  
+  personagensComTrans.forEach(personagemNome => {
+    const formas = window.TRANSFORMACOES_DB.getTransformacoes(personagemNome);
+    formas.forEach(forma => {
+      if (/^base\b/i.test(forma.nome || '')) return; // oculta formas base (x1) nesta aba
+      allTransformacoes.push({
+        personagem: personagemNome,
+        ...forma
+      });
+    });
+  });
+
+  // Preencher dropdown de personagens (apenas os que têm formas visíveis)
+  const charFilter = document.getElementById('char-filter');
+  [...new Set(allTransformacoes.map(t => t.personagem))].sort().forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    charFilter.appendChild(opt);
+  });
+
+  document.getElementById('count').textContent = allTransformacoes.length;
+
+  // Event listeners
+  document.getElementById('search').addEventListener('input', renderizar);
+  document.getElementById('char-filter').addEventListener('change', renderizar);
+
+  renderizar();
+}
+
+function renderizar() {
+  const searchVal = document.getElementById('search').value.toLowerCase();
+  const charVal = document.getElementById('char-filter').value;
+
+  const filtrada = allTransformacoes.filter(t => {
+    if (charVal && t.personagem !== charVal) return false;
+    if (searchVal && !t.nome.toLowerCase().includes(searchVal)) return false;
+    return true;
+  });
+
+  const grid = document.getElementById('trans-grid');
+  grid.innerHTML = '';
+
+  if (filtrada.length === 0) {
+    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: #555;">Nenhuma transformação encontrada</div>';
+    return;
+  }
+
+  filtrada.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'transformation-card';
+    const statusBg = t.status === 'Oficial' ? 'rgba(248,91,26,0.1)' : t.status === 'Incalculável' ? 'rgba(200,100,255,0.1)' : 'rgba(100,150,200,0.1)';
+    const imgInner = t.img
+      ? `<img src="${t.img}" alt="${t.nome}" style="object-position:${t.imgPos || 'center 10%'}" loading="lazy" onerror="this.parentNode.innerHTML='⭐ '+this.getAttribute('data-status')" data-status="${t.status || ''}">`
+      : `⭐ ${t.status || ''}`;
+    card.innerHTML = `
+      <div class="trans-card-img" style="background: ${statusBg};">${imgInner}</div>
+      <div class="trans-card-body">
+        <div class="trans-card-name">${t.nome}</div>
+        <div class="trans-card-char">${t.personagem}</div>
+        <div class="trans-card-mult">× ${typeof t.multiplicador === 'number' ? t.multiplicador.toLocaleString('pt-BR') : t.multiplicador}</div>
+        <div class="trans-card-desc" style="font-size: 10px; color: #888; margin-top: 6px;">${t.status || ''}</div>
+      </div>
+    `;
+    card.addEventListener('click', () => openDetail(t));
+    grid.appendChild(card);
+  });
+}
+
+function openDetail(transformacao) {
+  document.getElementById('dp-name').textContent = transformacao.nome;
+  document.getElementById('dp-char').textContent = transformacao.personagem;
+  
+  const detailsHTML = `
+    <div class="dp-row">
+      <span class="dp-key">Multiplicador</span>
+      <span class="dp-val">× ${typeof transformacao.multiplicador === 'number' ? transformacao.multiplicador.toLocaleString('pt-BR') : transformacao.multiplicador}</span>
+    </div>
+    <div class="dp-row">
+      <span class="dp-key">Status</span>
+      <span class="dp-val">${transformacao.status}</span>
+    </div>
+  `;
+  
+  document.getElementById('dp-details').innerHTML = detailsHTML;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+// Close panel
+document.getElementById('dp-close').addEventListener('click', () => {
+  document.getElementById('detail-panel').classList.remove('open');
+});
+
+// Close quando clicar fora
+document.addEventListener('click', e => {
+  if (!e.target.closest('.detail-panel') && !e.target.closest('.transformation-card')) {
+    document.getElementById('detail-panel').classList.remove('open');
+  }
+});
+
+// Iniciar quando ambos os DBs carregarem
+let tentativas = 0;
+function esperarDBs() {
+  if (window.COMPENDIO_DB && window.TRANSFORMACOES_DB) {
+    inicializar();
+  } else if (tentativas++ < 50) {
+    setTimeout(esperarDBs, 100);
+  } else {
+    console.error('DBs não carregaram após 5 segundos');
+  }
+}
+esperarDBs();
+</script>
+</body>
+</html>

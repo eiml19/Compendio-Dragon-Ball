@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Mundos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1200px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+.mundo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 20px; }
+
+.mundo-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; cursor: pointer; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
+.mundo-card:hover, .mundo-card.active { border-color: rgba(248,91,26,0.4); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.mundo-card.active { border-color: var(--orange); }
+
+.mundo-card-img { width: 100%; height: 160px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #0a0a0a; }
+.mundo-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+.mundo-card-img.is-universe img { object-fit: contain; }
+.mundo-card:hover .mundo-card-img img { transform: scale(1.05); }
+.mundo-img-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; }
+.mundo-orb-large { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; animation: mundo-float 4s ease-in-out infinite; }
+@keyframes mundo-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.mundo-orb-letter-lg { font-family: 'Bebas Neue', sans-serif; font-size: 32px; }
+
+.mundo-card-body { padding: 14px 16px; }
+.mundo-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 1.5px; margin-bottom: 8px; }
+.mundo-card-info { font-size: 10px; color: #666; margin-bottom: 4px; }
+.mundo-card-tipo { font-size: 9px; color: #999; margin-top: 6px; padding-top: 6px; border-top: 1px solid #1a1a1a; }
+
+.detail-panel { position: fixed; right: 0; top: 52px; bottom: 0; width: 420px; background: #111; border-left: 1px solid var(--border); z-index: 90; overflow-y: auto; transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1); }
+.detail-panel.open { transform: translateX(0); }
+@media (max-width: 600px) { .detail-panel { width: 100%; top: 0; } }
+
+.dp-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #666; font-size: 18px; cursor: pointer; z-index: 2; transition: color 0.15s; }
+.dp-close:hover { color: var(--text); }
+.dp-img { width: 100%; height: 220px; background: #0a0a0a; display: flex; align-items: center; justify-content: center; font-size: 64px; overflow: hidden; }
+.dp-img img { width: 100%; height: 100%; object-fit: cover; }
+.dp-img.is-universe img { object-fit: contain; }
+.dp-img.placeholder { opacity: 0.15; }
+.dp-body { padding: 24px; }
+.dp-name { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: #fff; letter-spacing: 2px; margin-bottom: 20px; }
+.dp-section { margin-bottom: 20px; }
+.dp-section-title { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.dp-section-title::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.dp-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #1a1a1a; }
+.dp-key { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.dp-val { font-size: 11px; color: var(--text); text-align: right; flex: 1; margin-left: 12px; }
+.dp-desc { font-size: 12px; color: #aaa; line-height: 1.5; margin: 16px 0; }
+.dp-habitantes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dp-hab-tag { font-size: 9px; padding: 4px 10px; background: #0a0a0a; border: 1px solid var(--border); border-radius: 2px; color: #888; }
+
+.no-results { text-align: center; padding: 60px 0; }
+.no-results-icon { font-size: 32px; color: #2a2a2a; margin-bottom: 12px; }
+.no-results-text { font-size: 14px; color: #444; }
+
+.tipos-filter { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.tipo-btn { background: none; border: 1px solid var(--border); color: #666; padding: 6px 12px; border-radius: 3px; font-size: 9px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; transition: all 0.15s; }
+.tipo-btn:hover, .tipo-btn.active { border-color: var(--orange); color: var(--orange); }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Transformacoes.html">Transformações</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Mundos.html" class="active">Mundos</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Batalhas.html">Batalhas</a>
+    <a href="LinhaDoTempo.html">Linha do Tempo</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div style="margin-bottom:28px">
+    <div class="section-label">Mapa do Multiverso</div>
+    <h1 class="section-title">Mundos & Universos</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace"><span id="count">0</span> mundos catalogados</p>
+  </div>
+
+  <div class="tipos-filter" id="tipos-filter"></div>
+
+  <div class="mundo-grid" id="mundo-grid"></div>
+  <div id="no-results" class="no-results" style="display:none">
+    <div class="no-results-icon">◎</div>
+    <div class="no-results-text">Nenhum mundo encontrado.</div>
+  </div>
+</div>
+
+<div class="detail-panel" id="detail-panel">
+  <button class="dp-close" id="dp-close">✕</button>
+  <div class="dp-img placeholder" id="dp-img">🌍</div>
+  <div class="dp-body">
+    <div class="dp-name" id="dp-name"></div>
+    <div class="dp-section">
+      <div class="dp-section-title">Informações</div>
+      <div id="dp-info"></div>
+    </div>
+    <div class="dp-section" id="dp-desc-section">
+      <div class="dp-section-title">Descrição</div>
+      <div class="dp-desc" id="dp-desc"></div>
+    </div>
+    <div class="dp-section" id="dp-hab-section">
+      <div class="dp-section-title">Habitantes</div>
+      <div class="dp-habitantes" id="dp-hab"></div>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="personagens.js"></script>
+<script src="transformacoes.js"></script>
+<script src="tecnicas.js"></script>
+<script src="mundos.js"></script>
+<script src="db.js"></script>
+<script src="db-adapter.js"></script>
+<script>
+const state = { currentMundo: null, filterTipo: null };
+
+function renderGrid(mundos = []) {
+  const grid = document.getElementById('mundo-grid');
+  const noResults = document.getElementById('no-results');
+  
+  if (mundos.length === 0) {
+    grid.innerHTML = '';
+    noResults.style.display = 'block';
+    return;
+  }
+  
+  noResults.style.display = 'none';
+  grid.innerHTML = mundos.map(m => {
+    const colors = {
+      'Planeta': '#F85B1A',
+      'Universo': '#2A6FDB',
+      'Dimensão': '#9D4EDD',
+      'Instalação': '#8B5A3C',
+      'Estrutura': '#E0A040'
+    };
+    const tipoBase = (m.tipo || '').split(' / ')[0];
+    const bgColor = colors[tipoBase] || '#555';
+    
+    const placeholderHTML = `<div class="mundo-img-placeholder">
+      <div class="mundo-orb-large" style="background:${bgColor}">
+        <div class="mundo-orb-letter-lg">${m.nome[0]}</div>
+      </div>
+    </div>`;
+    const imgHTML = m.img
+      ? `<img src="${m.img}" alt="${m.nome}" loading="lazy" onerror="this.parentNode.innerHTML = this.getAttribute('data-fb')" data-fb="${placeholderHTML.replace(/"/g, '&quot;')}">`
+      : placeholderHTML;
+    const isUniverse = /^Universo/i.test(m.tipo || '');
+    return `
+      <div class="mundo-card" data-id="${m.id}">
+        <div class="mundo-card-img${isUniverse ? ' is-universe' : ''}">${imgHTML}</div>
+        <div class="mundo-card-body">
+          <div class="mundo-card-name">${m.nome}</div>
+          <div class="mundo-card-info">${m.tipo}</div>
+          <div class="mundo-card-tipo">${m.status}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  grid.querySelectorAll('.mundo-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const id = parseInt(card.dataset.id);
+      const mundo = COMPENDIO_DB.mundos.find(m => m.id === id);
+      if (mundo) openDetail(mundo);
+    });
+  });
+}
+
+function openDetail(mundo) {
+  state.currentMundo = mundo;
+  document.getElementById('dp-name').textContent = mundo.nome;
+
+  const dpImg = document.getElementById('dp-img');
+  dpImg.classList.toggle('is-universe', /^Universo/i.test(mundo.tipo || ''));
+  if (mundo.img) {
+    dpImg.classList.remove('placeholder');
+    dpImg.innerHTML = `<img src="${mundo.img}" alt="${mundo.nome}" onerror="this.parentNode.classList.add('placeholder');this.parentNode.innerHTML='🌍'">`;
+  } else {
+    dpImg.classList.add('placeholder');
+    dpImg.innerHTML = '🌍';
+  }
+  
+  const info = document.getElementById('dp-info');
+  info.innerHTML = `
+    <div class="dp-row">
+      <span class="dp-key">Tipo</span>
+      <span class="dp-val">${mundo.tipo}</span>
+    </div>
+    <div class="dp-row">
+      <span class="dp-key">Status</span>
+      <span class="dp-val">${mundo.status}</span>
+    </div>
+    <div class="dp-row">
+      <span class="dp-key">Saga</span>
+      <span class="dp-val">${mundo.sagaEstreia}</span>
+    </div>
+  `;
+  
+  document.getElementById('dp-desc').textContent = mundo.descricao;
+  
+  const habSection = document.getElementById('dp-hab-section');
+  if (mundo.habitantes && mundo.habitantes.length > 0) {
+    habSection.style.display = 'block';
+    document.getElementById('dp-hab').innerHTML = mundo.habitantes
+      .map(h => `<div class="dp-hab-tag">${h}</div>`)
+      .join('');
+  } else {
+    habSection.style.display = 'none';
+  }
+  
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function renderTipoFilters() {
+  const tipos = [...new Set(COMPENDIO_DB.mundos.map(m => (m.tipo || '').split(' / ')[0]))].sort();
+  const container = document.getElementById('tipos-filter');
+  container.innerHTML = `
+    <button class="tipo-btn active" data-tipo="">Todos (${COMPENDIO_DB.mundos.length})</button>
+    ${tipos.map(t => {
+      const count = COMPENDIO_DB.mundos.filter(m => (m.tipo || '').startsWith(t)).length;
+      return `<button class="tipo-btn" data-tipo="${t}">${t} (${count})</button>`;
+    }).join('')}
+  `;
+  
+  container.querySelectorAll('.tipo-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.filterTipo = btn.dataset.tipo;
+      applyFilters();
+    });
+  });
+}
+
+function applyFilters() {
+  let filtered = COMPENDIO_DB.mundos;
+  
+  if (state.filterTipo) {
+    filtered = filtered.filter(m => (m.tipo || '').startsWith(state.filterTipo));
+  }
+  
+  renderGrid(filtered);
+  document.getElementById('count').textContent = filtered.length;
+}
+
+document.getElementById('dp-close').addEventListener('click', () => {
+  document.getElementById('detail-panel').classList.remove('open');
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.detail-panel') && !e.target.closest('.mundo-card')) {
+    document.getElementById('detail-panel').classList.remove('open');
+  }
+});
+
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay'), hint = document.getElementById('konami-hint');
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) hint.classList.add('lit');
+    else hint.classList.remove('lit');
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active');
+      void overlay.offsetWidth;
+      overlay.classList.add('active');
+      hint.classList.remove('lit');
+      buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) {
+      s.classList.add('visible');
+    } else {
+      obs.observe(s);
+    }
+  });
+}
+
+// Initialize
+if (typeof COMPENDIO_DB !== 'undefined' && COMPENDIO_DB.mundos) {
+  document.getElementById('count').textContent = COMPENDIO_DB.mundos.length;
+  renderTipoFilters();
+  applyFilters();
+  initFade();
+  initKonami();
+  // Deep link: ?mundo=ID abre o painel de detalhe (usado pela Busca global)
+  const urlMundo = parseInt(new URLSearchParams(location.search).get('mundo'));
+  if (urlMundo) {
+    const m = COMPENDIO_DB.mundos.find(x => x.id === urlMundo);
+    if (m) openDetail(m);
+  }
+}
+</script>
+</body>
+</html>

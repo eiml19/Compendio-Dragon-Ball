@@ -1,0 +1,18 @@
+{
+  "stamp": "20260924-211151",
+  "files": [
+    "db.js",
+    "filters.js"
+  ],
+  "when": "2026-09-24T21:11:51",
+  "ops": 1,
+  "maps": false,
+  "filters": [
+    "Dragon Ball (Clássico)",
+    "Dragon Ball Super"
+  ],
+  "prevalidate": {
+    "erros": 0,
+    "avisos": 30
+  }
+}

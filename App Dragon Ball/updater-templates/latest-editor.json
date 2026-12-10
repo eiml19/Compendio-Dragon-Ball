@@ -1,0 +1,11 @@
+{
+  "version": "1.0.1",
+  "notes": "Nova versão do Compêndio Dragon Ball Editor (Modo Desenvolvedor).",
+  "pub_date": "2026-12-09T00:00:00Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "COLE_AQUI_O_CONTEUDO_DO_ARQUIVO_.exe.sig",
+      "url": "https://github.com/SEU_USUARIO/SEU_REPOSITORIO/releases/download/v1.0.1/Compendio.Dragon.Ball.Editor_1.0.1_x64-setup.exe"
+    }
+  }
+}

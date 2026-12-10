@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Linha do Tempo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1280px; margin: 0 auto; padding: 48px 24px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 12px; } }
+
+/* Alturas-chave do layout horizontal (mantêm a ramificação alinhada).
+   --tl-flow-h = 2 × --tl-branch-h (o fork liga centro → topo/base das duas faixas). */
+:root { --tl-flow-h: 720px; --tl-branch-h: 360px; }
+
+.tl-hint { font-size: 11px; color: #666; font-family: 'Inter', monospace; margin: 14px 0 4px; display: flex; align-items: center; gap: 6px; }
+.tl-hint::after { content: '↔'; color: var(--orange); font-size: 14px; }
+
+/* Wrapper com setas laterais */
+.tl-scroll-wrap { position: relative; }
+.tl-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 20;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(13,13,13,0.85); border: 1.5px solid var(--orange);
+  color: var(--orange); font-size: 26px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  transition: background 0.15s, transform 0.15s, opacity 0.2s;
+}
+.tl-arrow:hover { background: var(--orange); color: #121212; transform: translateY(-50%) scale(1.1); }
+.tl-arrow-left { left: 6px; }
+.tl-arrow-right { right: 6px; }
+.tl-arrow:disabled { opacity: 0.25; cursor: default; pointer-events: none; }
+@media (max-width: 600px) { .tl-arrow { width: 38px; height: 38px; font-size: 22px; } }
+
+/* Scroll horizontal */
+.tl-scroll { overflow-x: auto; overflow-y: hidden; padding: 12px 0 24px; }
+.tl-scroll::-webkit-scrollbar { height: 8px; }
+.tl-scroll::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+.tl-flow { display: flex; align-items: flex-start; min-width: max-content; height: var(--tl-flow-h); }
+
+/* Bloco de era (coluna) — usado no tronco e dentro das ramificações.
+   display:flex + align-items:center centraliza o trilho verticalmente;
+   o trilho fica IN-FLOW para dar largura ao bloco (senão a era colapsa). */
+.tl-era { position: relative; height: var(--tl-flow-h); padding: 0 4px; display: flex; align-items: center; }
+.tl-branch .tl-era { height: var(--tl-branch-h); }
+.tl-era-label {
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 4;
+  white-space: nowrap; background: #0d0d0d; border: 2px solid var(--c, #F85B1A);
+  color: var(--c, #F85B1A); border-radius: 20px; padding: 5px 16px;
+  font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 1.5px;
+}
+/* Trilho horizontal — linha no centro vertical, nós em fila */
+.tl-rail { position: relative; display: flex; align-items: center; gap: 16px; padding: 0 10px; }
+.tl-rail::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--c, #F85B1A); opacity: 0.55; transform: translateY(-1px); }
+
+/* Nó/card — alterna acima (up) e abaixo (down) da linha */
+.tl-node { position: relative; width: 184px; z-index: 1; }
+.tl-node.up { transform: translateY(calc(-50% - 16px)); }
+.tl-node.down { transform: translateY(calc(50% + 16px)); }
+.tl-card {
+  background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--nc, #F85B1A);
+  border-radius: 7px; padding: 12px 14px; transition: border-color 0.2s, transform 0.2s;
+}
+.tl-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+/* Conector + ponto na linha */
+.tl-node.up .tl-card::after, .tl-node.down .tl-card::after { content: ''; position: absolute; left: 50%; width: 2px; height: 16px; background: var(--nc, #F85B1A); transform: translateX(-50%); }
+.tl-node.up .tl-card::after { top: 100%; }
+.tl-node.down .tl-card::after { bottom: 100%; }
+.tl-node.up .tl-card::before, .tl-node.down .tl-card::before { content: ''; position: absolute; left: 50%; width: 11px; height: 11px; border-radius: 50%; background: #0d0d0d; border: 3px solid var(--nc, #F85B1A); transform: translate(-50%, -50%); z-index: 2; }
+.tl-node.up .tl-card::before { top: calc(100% + 16px); }
+.tl-node.down .tl-card::before { top: -16px; }
+
+.tl-ano { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--nc, #F85B1A); line-height: 1; }
+.tl-titulo { font-size: 12.5px; font-weight: 700; color: #fff; margin: 5px 0 3px; line-height: 1.25; }
+.tl-naocanon { display: inline-block; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #c44fd1; border: 1px solid #c44fd1; border-radius: 3px; padding: 1px 5px; margin-bottom: 4px; }
+.tl-resumo { font-size: 10.5px; color: #999; line-height: 1.5; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tl-branch .tl-resumo { -webkit-line-clamp: 2; }
+.tl-branch .tl-titulo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tl-ctas { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.tl-cta { font-size: 9px; color: var(--nc, #F85B1A); border: 1px solid; border-radius: 10px; padding: 2px 8px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s; }
+.tl-cta:hover { background: rgba(248,91,26,0.12); }
+
+/* Fork (conector visual da ramificação) */
+.tl-fork { flex: 0 0 60px; height: var(--tl-flow-h); position: relative; }
+
+/* Coluna das duas ramificações */
+.tl-branches { display: flex; flex-direction: column; }
+.tl-branch { height: var(--tl-branch-h); display: flex; position: relative; }
+.tl-branch-tag {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px; font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 1.5px;
+  color: var(--bc); border-right: 2px solid var(--bc); background: rgba(255,255,255,0.02);
+}
+
+.tl-foot { font-size: 11px; color: #666; margin-top: 8px; display: flex; gap: 18px; flex-wrap: wrap; }
+.tl-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.tl-foot i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Transformacoes.html">Transformações</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Mundos.html">Mundos</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Batalhas.html">Batalhas</a>
+    <a href="LinhaDoTempo.html" class="active">Linha do Tempo</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div>
+    <div class="section-label">Cronologia</div>
+    <h1 class="section-title">Linha do Tempo</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace">Dos primeiros passos de Goku ao futuro distante — eras, filmes e ramificações</p>
+    <div class="tl-hint">Arraste para o lado para percorrer a cronologia</div>
+  </div>
+  <div class="tl-scroll-wrap">
+    <button class="tl-arrow tl-arrow-left" id="tl-left" aria-label="Voltar na cronologia">‹</button>
+    <div class="tl-scroll" id="tl-scroll"><div class="tl-flow" id="tl-flow"></div></div>
+    <button class="tl-arrow tl-arrow-right" id="tl-right" aria-label="Avançar na cronologia">›</button>
+  </div>
+  <div class="tl-foot">
+    <span><i style="background:#F85B1A"></i> Saga canônica</span>
+    <span><i style="background:#c44fd1"></i> Filme do Z (não canônico)</span>
+    <span><i style="background:#4ea8ff"></i> Ramificação 1 — Daima/Super</span>
+    <span><i style="background:#e0529c"></i> Ramificação 2 — GT</span>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="personagens.js"></script>
+<script src="transformacoes.js"></script>
+<script src="tecnicas.js"></script>
+<script src="mundos.js"></script>
+<script src="db.js"></script>
+<script src="db-adapter.js"></script>
+<script src="extras.js"></script>
+<script>
+function nodeHTML(e, eraCor, side) {
+  const cor = e.filme ? '#c44fd1' : eraCor;
+  const ctas = (e.sagaFiltros || []).map(s =>
+    `<a class="tl-cta" href="Personagens.html?saga=${encodeURIComponent(s)}" title="Ver personagens: ${s}">Ver: ${s} →</a>`).join('');
+  return `<article class="tl-node ${side}" style="--nc:${cor}">
+    <div class="tl-card">
+      <div class="tl-ano">Ano ${e.ano}</div>
+      ${e.filme ? '<div class="tl-naocanon">⚠ não canônico</div>' : ''}
+      <div class="tl-titulo">${e.titulo}</div>
+      <p class="tl-resumo">${e.resumo}</p>
+      ${ctas ? `<div class="tl-ctas">${ctas}</div>` : ''}
+    </div>
+  </article>`;
+}
+
+function eraHTML(era, alternate) {
+  // Tronco alterna acima/abaixo; ramificações (curtas) ficam todas abaixo p/ não cobrir o rótulo
+  const nodes = era.entradas.map((e, i) =>
+    nodeHTML(e, era.cor, (alternate && i % 2 === 0) ? 'up' : 'down')).join('');
+  return `<section class="tl-era" style="--c:${era.cor}" title="${era.descricaoEra || ''}">
+    <div class="tl-era-label">${era.era}</div>
+    <div class="tl-rail">${nodes}</div>
+  </section>`;
+}
+
+function forkSVG() {
+  // Conecta o trilho do tronco (centro) às duas ramificações (topo e base)
+  const H = 720, TOP = 180, BOT = 540, MID = 360, W = 60;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0">
+    <path d="M0 ${MID} C ${W*0.5} ${MID}, ${W*0.5} ${TOP}, ${W} ${TOP}" stroke="#4ea8ff" stroke-width="2.5" opacity="0.7"/>
+    <path d="M0 ${MID} C ${W*0.5} ${MID}, ${W*0.5} ${BOT}, ${W} ${BOT}" stroke="#e0529c" stroke-width="2.5" opacity="0.7"/>
+    <circle cx="1" cy="${MID}" r="4" fill="#F85B1A"/>
+  </svg>`;
+}
+
+function renderTimeline() {
+  const flow = document.getElementById('tl-flow');
+  let html = '';
+  // Tronco (Clássico → Z) — alterna acima/abaixo
+  for (const era of TIMELINE.tronco) html += eraHTML(era, true);
+  // Fork visual
+  html += `<div class="tl-fork">${forkSVG()}</div>`;
+  // Ramificações (paralelas: topo = Ram 1, base = Ram 2) — nós todos abaixo
+  html += '<div class="tl-branches">';
+  TIMELINE.ramificacoes.forEach(ram => {
+    html += `<div class="tl-branch" style="--bc:${ram.cor}">
+      <div class="tl-branch-tag">⑂ ${ram.nome}</div>
+      ${ram.eras.map(era => eraHTML(era, false)).join('')}
+    </div>`;
+  });
+  html += '</div>';
+  flow.innerHTML = html;
+}
+
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) s.classList.add('visible');
+    else obs.observe(s);
+  });
+}
+
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay'), hint = document.getElementById('konami-hint');
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) hint.classList.add('lit');
+    else hint.classList.remove('lit');
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active'); void overlay.offsetWidth;
+      overlay.classList.add('active'); hint.classList.remove('lit'); buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+/* ── Setas de navegação horizontal ── */
+function initArrows() {
+  const scroll = document.getElementById('tl-scroll');
+  const left = document.getElementById('tl-left');
+  const right = document.getElementById('tl-right');
+  const step = () => Math.max(280, Math.round(scroll.clientWidth * 0.8));
+  // Animação manual via requestAnimationFrame (mais compatível que scrollBy/scroll-behavior)
+  function smoothScrollBy(delta) {
+    const startX = scroll.scrollLeft;
+    const target = Math.max(0, Math.min(scroll.scrollWidth - scroll.clientWidth, startX + delta));
+    const t0 = performance.now(), dur = 350;
+    (function frame(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 0.5 - Math.cos(p * Math.PI) / 2; // easeInOutSine
+      scroll.scrollLeft = startX + (target - startX) * ease;
+      if (p < 1) requestAnimationFrame(frame);
+    })(t0);
+  }
+  left.addEventListener('click', () => smoothScrollBy(-step()));
+  right.addEventListener('click', () => smoothScrollBy(step()));
+  const update = () => {
+    const max = scroll.scrollWidth - scroll.clientWidth - 2;
+    left.disabled = scroll.scrollLeft <= 2;
+    right.disabled = scroll.scrollLeft >= max;
+  };
+  scroll.addEventListener('scroll', update);
+  window.addEventListener('resize', update);
+  update();
+}
+
+renderTimeline();
+initArrows();
+initFade();
+initKonami();
+</script>
+</body>
+</html>

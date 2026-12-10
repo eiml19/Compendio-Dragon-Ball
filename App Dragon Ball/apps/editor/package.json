@@ -1,0 +1,10 @@
+{
+  "name": "compendio-dragon-ball-editor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  }
+}

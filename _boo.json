@@ -1,0 +1,16 @@
+{
+  "remove": {
+    "chars": ["Super Boo", "Kid Boo (Boo Puro)", "Majuub"],
+    "trans": [57]
+  },
+  "rename": {
+    "chars": [{"id": 7, "new_name": "Evil Boo"}]
+  },
+  "add": {
+    "trans": [
+      {"char": "Uub", "nome": "Majuub", "mult": 100,
+       "desc": "Forma desbloqueada após o treinamento com Goku. O potencial reencarnado de Kid Boo manifesta-se em Uub, transformando-o no guerreiro mais forte da Terra ao final de Dragon Ball Z e em DB GT.",
+       "status": "Oficial"}
+    ]
+  }
+}

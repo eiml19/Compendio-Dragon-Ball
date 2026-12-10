@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Planetas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1200px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* ── STAR MAP ── */
+.star-map-wrap {
+  width: 100%; height: 480px; position: relative;
+  background: #070710; border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; margin-bottom: 40px;
+  cursor: grab;
+}
+.star-map-wrap:active { cursor: grabbing; }
+.star-field { position: absolute; inset: 0; }
+.star-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Planet nodes */
+.planet-node {
+  position: absolute; transform: translate(-50%, -50%);
+  cursor: pointer; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.planet-orb {
+  border-radius: 50%;
+  box-shadow: 0 0 20px var(--glow), 0 0 40px var(--glow2);
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.planet-node:hover .planet-orb { transform: scale(1.15); }
+.planet-node.selected .planet-orb { box-shadow: 0 0 30px var(--glow), 0 0 60px var(--glow2), 0 0 0 2px var(--glow); }
+.planet-orb img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.planet-orb-letter { font-family: 'Bebas Neue', sans-serif; color: rgba(255,255,255,0.7); }
+.planet-label {
+  font-family: 'Bebas Neue', sans-serif; font-size: 12px; letter-spacing: 1.5px;
+  white-space: nowrap; opacity: 0.7; transition: opacity 0.2s;
+}
+.planet-node:hover .planet-label, .planet-node.selected .planet-label { opacity: 1; }
+
+/* Destroyed overlay */
+.planet-destroyed::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-linear-gradient(45deg, rgba(200,50,20,0.15) 0px, rgba(200,50,20,0.15) 2px, transparent 2px, transparent 8px);
+}
+
+/* ── MAP LEGEND ── */
+.map-legend {
+  position: absolute; bottom: 12px; left: 16px;
+  display: flex; gap: 14px;
+}
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #555; font-family: 'Inter', monospace; text-transform: uppercase; letter-spacing: 0.06em; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.map-hint { position: absolute; bottom: 12px; right: 16px; font-size: 9px; color: #333; font-family: 'Inter', monospace; }
+
+/* ── PLANET LIST ── */
+.planet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.planet-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; overflow: hidden;
+  cursor: pointer; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.planet-card:hover, .planet-card.active {
+  border-color: rgba(248,91,26,0.4);
+  transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.planet-card.active { border-color: var(--orange); }
+
+.planet-card-img {
+  width: 100%; height: 160px; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.planet-card-img img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.4s;
+}
+.planet-card:hover .planet-card-img img { transform: scale(1.05); }
+.planet-img-placeholder {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 6px;
+}
+.planet-orb-large {
+  width: 80px; height: 80px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  animation: planet-float 4s ease-in-out infinite;
+}
+@keyframes planet-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.planet-orb-letter-lg { font-family: 'Bebas Neue', sans-serif; font-size: 32px; }
+
+.planet-card-body { padding: 16px; }
+.planet-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: #fff; letter-spacing: 1.5px; margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between; }
+.planet-card-universe { font-size: 10px; margin-bottom: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+.planet-card-desc { font-size: 11px; color: #666; line-height: 1.5; margin-bottom: 10px; }
+.planet-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.planet-card-tag { font-size: 9px; padding: 2px 7px; border: 1px solid #222; border-radius: 10px; color: #555; }
+
+/* ── DETAIL SIDE PANEL ── */
+.planet-detail {
+  position: fixed; right: 0; top: 52px; bottom: 0; width: 440px;
+  background: #0e0e0e; border-left: 1px solid var(--border);
+  z-index: 90; overflow-y: auto;
+  transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+}
+.planet-detail.open { transform: translateX(0); }
+@media (max-width: 600px) { .planet-detail { width: 100%; top: 0; } }
+
+.pd-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #666; font-size: 18px; cursor: pointer; z-index: 2; transition: color 0.15s; }
+.pd-close:hover { color: var(--text); }
+
+.pd-hero { width: 100%; height: 220px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.pd-hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: blur(12px) brightness(0.3) saturate(1.4); transform: scale(1.1); }
+.pd-hero-img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; position: relative; z-index: 2; box-shadow: 0 0 40px rgba(0,0,0,0.8); }
+.pd-hero-orb { width: 120px; height: 120px; border-radius: 50%; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; animation: planet-float 4s ease-in-out infinite; }
+.pd-hero-letter { font-family: 'Bebas Neue', sans-serif; font-size: 52px; }
+
+.pd-body { padding: 24px; }
+.pd-universe { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; margin-bottom: 4px; }
+.pd-name { font-family: 'Bebas Neue', sans-serif; font-size: 30px; color: #fff; letter-spacing: 2px; margin-bottom: 10px; }
+.pd-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 14px; }
+.pd-desc { font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+
+.pd-section { margin-bottom: 20px; }
+.pd-section-title { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.pd-section-title::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.pd-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1a1a1a; }
+.pd-row:last-child { border-bottom: none; }
+.pd-key { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.pd-val { font-size: 11px; color: var(--text); text-align: right; }
+.pd-inhabitants { display: flex; flex-wrap: wrap; gap: 5px; }
+.pd-inh { font-size: 10px; padding: 3px 9px; border: 1px solid #222; border-radius: 10px; color: #777; }
+.pd-events { display: flex; flex-direction: column; gap: 6px; }
+.pd-event { display: flex; align-items: flex-start; gap: 8px; }
+.pd-event::before { content: '◈'; color: var(--orange); font-size: 8px; flex-shrink: 0; margin-top: 3px; }
+.pd-event-text { font-size: 11px; color: #666; }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Planetas.html" class="active">Planetas</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div style="margin-bottom:28px">
+    <div class="section-label">Universo 7 &amp; Além</div>
+    <h1 class="section-title">Planetas/UNIVERSOS</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace">Clique em um planeta para explorar</p>
+  </div>
+
+  <!-- Star map -->
+  <div class="star-map-wrap" id="star-map">
+    <canvas class="star-map-canvas" id="star-canvas"></canvas>
+    <div id="planet-nodes"></div>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4caf82"></div>Habitado</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e05555"></div>Destruído</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#888"></div>Outro Mundo</div>
+    </div>
+    <div class="map-hint">← → arrastar para explorar</div>
+  </div>
+
+  <!-- Filters -->
+  <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;align-items:center">
+    <div style="position:relative;flex:1;min-width:180px;max-width:320px">
+      <input id="planet-search" type="text" class="input-field" placeholder="Buscar planeta…" style="padding-left:36px">
+      <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#555;font-size:14px;pointer-events:none">⌕</span>
+    </div>
+    <div id="status-pills" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  </div>
+
+  <!-- Grid -->
+  <div class="planet-grid" id="planet-grid"></div>
+</div>
+
+<!-- Detail panel -->
+<div class="planet-detail" id="planet-detail">
+  <button class="pd-close" id="pd-close">✕</button>
+  <div class="pd-hero" id="pd-hero"></div>
+  <div class="pd-body">
+    <div class="pd-universe" id="pd-universe"></div>
+    <div class="pd-name" id="pd-name"></div>
+    <div class="pd-badges" id="pd-badges"></div>
+    <p class="pd-desc" id="pd-desc"></p>
+    <div class="pd-section">
+      <div class="pd-section-title">Dados</div>
+      <div id="pd-rows"></div>
+    </div>
+    <div class="pd-section">
+      <div class="pd-section-title">Habitantes</div>
+      <div class="pd-inhabitants" id="pd-inhabitants"></div>
+    </div>
+    <div class="pd-section">
+      <div class="pd-section-title">Eventos Notáveis</div>
+      <div class="pd-events" id="pd-events"></div>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="db.js"></script>
+<script>
+/* ── STAR MAP ── */
+const canvas = document.getElementById('star-canvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+
+function resizeCanvas() {
+  const wrap = document.getElementById('star-map');
+  canvas.width = wrap.offsetWidth;
+  canvas.height = wrap.offsetHeight;
+}
+
+function generateStars(n=200) {
+  stars = Array.from({length:n}, () => ({
+    x: Math.random(), y: Math.random(),
+    r: Math.random()*1.5+0.3,
+    op: Math.random()*0.6+0.1,
+    twinkle: Math.random()*Math.PI*2
+  }));
+}
+
+let animFrame;
+function drawStars(t=0) {
+  const w=canvas.width, h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  stars.forEach(s => {
+    const op = s.op + Math.sin(t*0.001+s.twinkle)*0.15;
+    ctx.beginPath();
+    ctx.arc(s.x*w, s.y*h, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${Math.max(0,op)})`;
+    ctx.fill();
+  });
+  animFrame = requestAnimationFrame(drawStars);
+}
+
+/* Planet map positions */
+const MAP_POSITIONS = {
+  'terra':       { x: 0.35, y: 0.45 },
+  'namek':       { x: 0.22, y: 0.35 },
+  'vegeta':      { x: 0.15, y: 0.60 },
+  'kaiosama':    { x: 0.55, y: 0.25 },
+  'yardrat':     { x: 0.68, y: 0.50 },
+  'beerus-planet':{ x: 0.80, y: 0.28 },
+  'new-namek':   { x: 0.28, y: 0.68 },
+  'universo-11': { x: 0.72, y: 0.72 },
+  'vampa':       { x: 0.50, y: 0.72 },
+};
+
+const PLANET_SIZES = { 'terra':52, 'namek':46, 'vegeta':42, 'beerus-planet':48, 'universo-11':50 };
+function getPlanetSize(id) { return PLANET_SIZES[id] || 36; }
+
+function buildMap() {
+  const wrap = document.getElementById('star-map');
+  const nodesWrap = document.getElementById('planet-nodes');
+  nodesWrap.innerHTML = '';
+
+  DB.planets.forEach(p => {
+    const pos = MAP_POSITIONS[p.id] || { x: Math.random()*0.8+0.1, y: Math.random()*0.7+0.15 };
+    const size = getPlanetSize(p.id);
+    const isDestroyed = p.status.includes('Destruído');
+    const color = p.color || '#888';
+
+    const node = document.createElement('div');
+    node.className = 'planet-node';
+    node.dataset.id = p.id;
+    node.style.cssText = `left:${pos.x*100}%;top:${pos.y*100}%;--glow:${color}55;--glow2:${color}22`;
+
+    const imgContent = `<div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 35%, ${color}88 0%, ${color}33 50%, ${color}11 100%);display:flex;align-items:center;justify-content:center;position:relative">
+           <span style="font-family:'Bebas Neue',sans-serif;font-size:${size*0.4}px;color:${color}">${p.name[0]}</span>
+           ${p.img ? `<img src="${p.img}" alt="${p.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:1" onerror="this.remove()" loading="lazy">` : ''}
+         </div>`;
+
+    node.innerHTML = `
+      <div class="planet-orb ${isDestroyed?'planet-destroyed':''}" style="width:${size}px;height:${size}px;background:radial-gradient(circle at 35% 35%, ${color}55 0%, ${color}11 70%, transparent 100%)">
+        ${imgContent}
+      </div>
+      <span class="planet-label" style="color:${color}">${p.name.toUpperCase()}</span>`;
+
+    node.addEventListener('click', () => openDetail(p.id));
+    nodesWrap.appendChild(node);
+  });
+
+  // draw orbit lines between connected planets
+  drawConnections();
+}
+
+function drawConnections() {
+  const wrap = document.getElementById('star-map');
+  const w = wrap.offsetWidth, h = wrap.offsetHeight;
+  ctx.strokeStyle = 'rgba(248,91,26,0.06)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3,8]);
+
+  const CONNECTIONS = [['terra','namek'],['terra','vegeta'],['terra','kaiosama'],['namek','new-namek']];
+  CONNECTIONS.forEach(([a,b]) => {
+    const pa = MAP_POSITIONS[a], pb = MAP_POSITIONS[b];
+    if (!pa || !pb) return;
+    ctx.beginPath();
+    ctx.moveTo(pa.x*w, pa.y*h);
+    ctx.lineTo(pb.x*w, pb.y*h);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+}
+
+/* ── DETAIL PANEL ── */
+function openDetail(id) {
+  const p = DB.getPlanetById(id);
+  if (!p) return;
+  history.replaceState({}, '', '?planet='+id);
+
+  document.querySelectorAll('.planet-node').forEach(n => n.classList.toggle('selected', n.dataset.id===id));
+  document.querySelectorAll('.planet-card').forEach(c => c.classList.toggle('active', c.dataset.id===id));
+
+  const color = p.color || '#888';
+  const isDestroyed = p.status.includes('Destruído');
+
+  // hero
+  const hero = document.getElementById('pd-hero');
+  hero.style.background = '#0a0a0a';
+  if (p.img) {
+    hero.innerHTML = `
+      <div class="pd-hero-bg" style="background:radial-gradient(circle, ${color}22 0%, #0a0a0a 70%)"></div>
+      <div class="pd-hero-orb" style="background:radial-gradient(circle at 35% 35%, ${color}66 0%, ${color}22 60%, transparent 100%);box-shadow:0 0 40px ${color}44;position:relative">
+        <span class="pd-hero-letter" style="color:${color}">${p.name[0]}</span>
+        ${p.img ? `<img src="${p.img}" alt="${p.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:1" onerror="this.remove()" loading="lazy">` : ''}
+      </div>`;
+  } else {
+    hero.innerHTML = `
+      <div class="pd-hero-bg" style="background:radial-gradient(circle, ${color}22 0%, #0a0a0a 70%)"></div>
+      <div class="pd-hero-orb" style="background:radial-gradient(circle at 35% 35%, ${color}66 0%, ${color}22 60%, transparent 100%);box-shadow:0 0 40px ${color}44">
+        <span class="pd-hero-letter" style="color:${color}">${p.name[0]}</span>
+      </div>`;
+  }
+
+  document.getElementById('pd-universe').textContent = p.universe + ' · ' + p.galaxy;
+  document.getElementById('pd-name').textContent = p.name.toUpperCase();
+  document.getElementById('pd-badges').innerHTML = [
+    `<span class="badge ${isDestroyed?'badge-dead':'badge-alive'}">${p.status}</span>`,
+    `<span class="badge badge-canon">${p.canon?'Canon':'Não-Canon'}</span>`,
+    p.dragonBalls ? `<span class="badge" style="background:rgba(243,227,44,0.12);color:var(--yellow)">Esferas do Dragão</span>` : '',
+  ].join('');
+
+  document.getElementById('pd-desc').textContent = p.desc;
+  document.getElementById('pd-rows').innerHTML = [
+    ['Universo', p.universe],
+    ['Galáxia', p.galaxy],
+    ['Status', p.status],
+    ['Gravidade', p.gravity],
+    ['Esferas do Dragão', p.dragonBalls ? 'Sim' : 'Não'],
+    ['Ameaça', p.threat],
+  ].map(([k,v]) => `<div class="pd-row"><span class="pd-key">${k}</span><span class="pd-val">${v}</span></div>`).join('');
+
+  document.getElementById('pd-inhabitants').innerHTML = p.inhabitants.map(i=>
+    `<span class="pd-inh">${i}</span>`).join('');
+
+  document.getElementById('pd-events').innerHTML = p.notableEvents.map(e=>
+    `<div class="pd-event"><span class="pd-event-text">${e}</span></div>`).join('');
+
+  document.getElementById('planet-detail').classList.add('open');
+}
+
+document.getElementById('pd-close').addEventListener('click', () => {
+  document.getElementById('planet-detail').classList.remove('open');
+  document.querySelectorAll('.planet-node, .planet-card').forEach(el=>el.classList.remove('selected','active'));
+  history.replaceState({}, '', location.pathname);
+});
+
+/* ── GRID ── */
+function renderGrid(planets) {
+  const grid = document.getElementById('planet-grid');
+  grid.innerHTML = planets.map(p => {
+    const color = p.color || '#888';
+    const isDestroyed = p.status.includes('Destruído');
+    return `<div class="planet-card" data-id="${p.id}">
+      <div class="planet-card-img" style="background:${color}0a">
+        <div class="planet-img-placeholder" style="position:relative;width:100%;height:100%">
+               <div class="planet-orb-large" style="background:radial-gradient(circle at 35% 35%, ${color}66 0%, ${color}22 70%, transparent 100%);box-shadow:0 0 30px ${color}33">
+                 <span class="planet-orb-letter-lg" style="color:${color}">${p.name[0]}</span>
+               </div>
+               ${p.img ? `<img src="${p.img}" alt="${p.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1" onerror="this.remove()" loading="lazy">` : ''}
+             </div>
+        ${isDestroyed ? `<div style="position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(200,50,20,0.12) 0,rgba(200,50,20,0.12) 2px,transparent 2px,transparent 10px)"></div>` : ''}
+      </div>
+      <div class="planet-card-body">
+        <div class="planet-card-name">
+          ${p.name}
+          <span class="badge ${isDestroyed?'badge-dead':'badge-alive'}" style="font-size:8px">${isDestroyed?'Destruído':'Habitado'}</span>
+        </div>
+        <div class="planet-card-universe" style="color:${color}">${p.universe}</div>
+        <p class="planet-card-desc">${p.desc.substring(0,100)}…</p>
+        <div class="planet-card-tags">
+          ${p.inhabitants.slice(0,2).map(i=>`<span class="planet-card-tag">${i}</span>`).join('')}
+          ${p.dragonBalls?'<span class="planet-card-tag" style="border-color:#F3E32C33;color:#F3E32C88">Esferas</span>':''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.planet-card').forEach(card => {
+    card.addEventListener('click', () => openDetail(card.dataset.id));
+  });
+}
+
+/* ── FILTERS ── */
+const statuses = ['Habitado', 'Destruído', 'Outro Mundo'];
+const statusPills = document.getElementById('status-pills');
+let activeStatuses = new Set();
+statuses.forEach(s => {
+  const btn = document.createElement('button');
+  btn.className = 'pill'; btn.textContent = s;
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('active');
+    if (btn.classList.contains('active')) activeStatuses.add(s); else activeStatuses.delete(s);
+    applyFilters();
+  });
+  statusPills.appendChild(btn);
+});
+
+document.getElementById('planet-search').addEventListener('input', applyFilters);
+
+function applyFilters() {
+  const q = document.getElementById('planet-search').value.toLowerCase();
+  const planets = DB.planets.filter(p => {
+    if (q && !p.name.toLowerCase().includes(q) && !p.universe.toLowerCase().includes(q)) return false;
+    if (activeStatuses.size > 0) {
+      const match = [...activeStatuses].some(s => p.status.includes(s));
+      if (!match) return false;
+    }
+    return true;
+  });
+  renderGrid(planets);
+}
+
+/* ── INIT ── */
+function initFade() {
+  const obs = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } }); }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-section').forEach(s => obs.observe(s));
+}
+
+function initKonami() {
+  const SEQ=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf=[];
+  const overlay=document.getElementById('super-overlay'),hint=document.getElementById('konami-hint');
+  document.addEventListener('keydown',e=>{buf=[...buf,e.key].slice(-10);if(SEQ.slice(0,buf.length).join(',')===buf.join(','))hint.classList.add('lit');else hint.classList.remove('lit');if(buf.join(',')===SEQ.join(',')){overlay.classList.remove('active');void overlay.offsetWidth;overlay.classList.add('active');hint.classList.remove('lit');buf=[];setTimeout(()=>overlay.classList.remove('active'),3000);}});
+}
+
+resizeCanvas();
+generateStars(250);
+drawStars();
+buildMap();
+renderGrid(DB.planets);
+initFade();
+initKonami();
+
+window.addEventListener('resize', () => { resizeCanvas(); drawConnections(); });
+
+// URL
+const urlPlanet = new URLSearchParams(location.search).get('planet');
+if (urlPlanet && DB.getPlanetById(urlPlanet)) setTimeout(() => openDetail(urlPlanet), 200);
+</script>
+</body>
+</html>

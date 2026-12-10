@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Comparador de Poder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* ── SELECTOR ── */
+.comp-top {
+  display: grid;
+  grid-template-columns: 1fr 60px 1fr;
+  gap: 20px; align-items: center;
+  margin-bottom: 40px;
+}
+@media (max-width: 640px) {
+  .comp-top { grid-template-columns: 1fr; gap: 12px; }
+  .vs-divider { display: none; }
+}
+.fighter-selector {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 6px; padding: 20px;
+}
+.fighter-selector-label {
+  font-size: 9px; color: var(--orange); text-transform: uppercase;
+  letter-spacing: 0.12em; margin-bottom: 10px; font-weight: 600;
+  display: flex; align-items: center; gap: 6px;
+}
+.fighter-selector-label::before { content: ''; width: 12px; height: 1px; background: var(--orange); }
+.fighter-dropdown {
+  position: relative;
+}
+.fighter-selected {
+  background: #1a1a1a; border: 1.5px solid var(--border); border-radius: 4px;
+  padding: 12px 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: border-color 0.2s;
+}
+.fighter-selected:hover, .fighter-selected.open { border-color: var(--orange); }
+.fighter-selected-name { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: #fff; letter-spacing: 1.5px; }
+.fighter-selected-race { font-size: 10px; color: #666; font-family: 'Inter', monospace; margin-top: 2px; }
+.fighter-selected-arrow { color: #555; font-size: 12px; transition: transform 0.2s; }
+.fighter-selected.open .fighter-selected-arrow { transform: rotate(180deg); }
+
+.fighter-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: #161616; border: 1.5px solid var(--border); border-radius: 4px;
+  z-index: 50; max-height: 260px; overflow-y: auto; display: none;
+}
+.fighter-menu.open { display: block; }
+.fighter-menu-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; cursor: pointer;
+  border-bottom: 1px solid #1a1a1a; transition: background 0.12s;
+}
+.fighter-menu-item:last-child { border-bottom: none; }
+.fighter-menu-item:hover, .fighter-menu-item.selected { background: #1e1e1e; }
+.fighter-menu-name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: #ddd; letter-spacing: 1px; }
+.fighter-menu-meta { font-size: 10px; color: #555; font-family: 'Inter', monospace; }
+
+/* form selector */
+.form-select-wrap { margin-top: 12px; }
+.form-select-label { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; font-family: 'Inter', monospace; }
+
+/* VS divider */
+.vs-divider {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.vs-text { font-family: 'Bebas Neue', sans-serif; font-size: 24px; color: rgba(248,91,26,0.5); letter-spacing: 4px; }
+.vs-line { width: 1px; height: 40px; background: linear-gradient(to bottom, transparent, rgba(248,91,26,0.3), transparent); }
+
+/* ── RESULT PANEL ── */
+.result-panel {
+  background: var(--deep); border: 1px solid var(--border); border-radius: 6px;
+  padding: 32px; margin-bottom: 40px;
+}
+.result-header {
+  text-align: center; margin-bottom: 32px;
+}
+.result-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(22px, 3vw, 32px); color: #fff; letter-spacing: 2px; }
+.result-sub { font-size: 11px; color: #555; margin-top: 4px; font-family: 'Inter', monospace; }
+
+/* winner banner */
+.winner-banner {
+  background: rgba(248,91,26,0.08); border: 1.5px solid rgba(248,91,26,0.3);
+  border-radius: 4px; padding: 16px 24px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin-bottom: 32px;
+}
+.winner-label { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 0.1em; }
+.winner-name { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--orange); letter-spacing: 2px; }
+.winner-badge { background: var(--orange); color: #121212; font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* comparison bars */
+.comp-bars { display: flex; flex-direction: column; gap: 14px; }
+.comp-bar-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.comp-bar-label { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Inter', monospace; text-align: center; }
+.bar-side { display: flex; align-items: center; gap: 8px; }
+.bar-side.left { flex-direction: row-reverse; }
+.bar-track {
+  flex: 1; height: 6px; background: #1a1a1a;
+  border-radius: 3px; overflow: hidden;
+}
+.bar-fill-a { height: 100%; background: var(--orange); border-radius: 3px; width: 0; transition: width 1s cubic-bezier(0.22,1,0.36,1); }
+.bar-fill-b { height: 100%; background: #4488ff; border-radius: 3px; width: 0; transition: width 1s cubic-bezier(0.22,1,0.36,1); }
+.bar-val { font-size: 11px; color: var(--text); font-family: 'Inter', monospace; min-width: 24px; text-align: right; }
+.bar-val.left { text-align: left; }
+
+/* Ki bar comparison */
+.ki-comp-wrap { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border); }
+.ki-comp-title { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 0.1em; text-align: center; margin-bottom: 16px; font-family: 'Inter', monospace; }
+.ki-comp-row { display: grid; grid-template-columns: 120px 1fr 120px; gap: 12px; align-items: center; margin-bottom: 10px; }
+@media (max-width: 500px) { .ki-comp-row { grid-template-columns: 80px 1fr 80px; } }
+.ki-comp-name { font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 1px; }
+.ki-comp-name.a { color: var(--orange); text-align: right; }
+.ki-comp-name.b { color: #4488ff; }
+.ki-comp-bar-track { height: 12px; background: #1a1a1a; border-radius: 6px; overflow: hidden; position: relative; }
+.ki-comp-fill-a { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, transparent, var(--orange)); border-radius: 6px; width: 0; transition: width 1.2s cubic-bezier(0.22,1,0.36,1); }
+.ki-comp-fill-b { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, transparent, #4488ff); border-radius: 6px; width: 0; transition: width 1.2s cubic-bezier(0.22,1,0.36,1); }
+.ki-comp-val { font-size: 11px; color: var(--muted); font-family: 'Inter', monospace; }
+
+/* ── DETAIL CARDS ── */
+.fighters-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 40px; }
+@media (max-width: 600px) { .fighters-detail { grid-template-columns: 1fr; } }
+.fighter-detail-card {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 20px;
+}
+.fighter-detail-card.a { border-top: 3px solid var(--orange); }
+.fighter-detail-card.b { border-top: 3px solid #4488ff; }
+.fdc-name { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1.5px; margin-bottom: 2px; }
+.fdc-name.a { color: var(--orange); }
+.fdc-name.b { color: #4488ff; }
+.fdc-form { font-size: 10px; color: #666; font-family: 'Inter', monospace; margin-bottom: 12px; }
+.fdc-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.fdc-key { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.fdc-val { font-size: 10px; color: var(--text); font-family: 'Inter', monospace; }
+.fdc-link { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #555; margin-top: 12px; cursor: pointer; transition: color 0.15s; text-decoration: none; }
+.fdc-link:hover { color: var(--orange); }
+
+/* empty state */
+.empty-state { text-align: center; padding: 60px 0; }
+.empty-icon { font-size: 36px; color: #2a2a2a; margin-bottom: 12px; }
+.empty-text { font-size: 14px; color: #444; }
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Planetas.html">Planetas</a>
+    <a href="Comparador.html" class="active">Comparador</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div style="margin-bottom:32px">
+    <div class="section-label">Feature</div>
+    <h1 class="section-title">Comparador de Poder</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px">Coloque dois guerreiros frente a frente. A matemática decide.</p>
+  </div>
+
+  <!-- SELECTORS -->
+  <div class="comp-top">
+    <!-- Fighter A -->
+    <div class="fighter-selector">
+      <div class="fighter-selector-label">Guerreiro A</div>
+      <div class="fighter-dropdown" id="dropdown-a">
+        <div class="fighter-selected" id="selected-a">
+          <div>
+            <div class="fighter-selected-name" id="sel-a-name">Selecionar…</div>
+            <div class="fighter-selected-race" id="sel-a-race">—</div>
+          </div>
+          <span class="fighter-selected-arrow">▾</span>
+        </div>
+        <div class="fighter-menu" id="menu-a"></div>
+      </div>
+      <div class="form-select-wrap" id="form-wrap-a" style="display:none">
+        <div class="form-select-label">Forma</div>
+        <select class="select-field" id="form-sel-a" style="width:100%"></select>
+      </div>
+    </div>
+
+    <div class="vs-divider">
+      <div class="vs-line"></div>
+      <div class="vs-text">VS</div>
+      <div class="vs-line"></div>
+    </div>
+
+    <!-- Fighter B -->
+    <div class="fighter-selector">
+      <div class="fighter-selector-label">Guerreiro B</div>
+      <div class="fighter-dropdown" id="dropdown-b">
+        <div class="fighter-selected" id="selected-b">
+          <div>
+            <div class="fighter-selected-name" id="sel-b-name">Selecionar…</div>
+            <div class="fighter-selected-race" id="sel-b-race">—</div>
+          </div>
+          <span class="fighter-selected-arrow">▾</span>
+        </div>
+        <div class="fighter-menu" id="menu-b"></div>
+      </div>
+      <div class="form-select-wrap" id="form-wrap-b" style="display:none">
+        <div class="form-select-label">Forma</div>
+        <select class="select-field" id="form-sel-b" style="width:100%"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result-area">
+    <div class="empty-state">
+      <div class="empty-icon">◎</div>
+      <div class="empty-text">Selecione dois guerreiros para comparar</div>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="db.js"></script>
+<script>
+const state = { a: null, b: null, formA: 0, formB: 0 };
+
+function fmt(n) {
+  if (n === null || n === undefined) return '???';
+  if (n >= 1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'') + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'') + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0) + 'K';
+  return n.toString();
+}
+const LOG_MAX = Math.log10(9.5e9 + 1);
+function logPct(ki) {
+  if (!ki) return null;
+  return Math.round((Math.log10(ki + 1) / LOG_MAX) * 100);
+}
+
+/* ── build menus ── */
+function buildMenus() {
+  ['a','b'].forEach(side => {
+    const menu = document.getElementById('menu-' + side);
+    menu.innerHTML = DB.characters.map(c => `
+      <div class="fighter-menu-item" data-id="${c.id}" data-side="${side}">
+        <div>
+          <div class="fighter-menu-name">${c.name.toUpperCase()}</div>
+          <div class="fighter-menu-meta">${c.race} · ${c.saga}</div>
+        </div>
+        <span class="badge ${c.canon ? 'badge-canon' : 'badge-noncanon'}">${c.canon ? 'Canon' : 'NC'}</span>
+      </div>`).join('');
+
+    menu.querySelectorAll('.fighter-menu-item').forEach(item => {
+      item.addEventListener('click', () => selectFighter(item.dataset.side, item.dataset.id));
+    });
+  });
+}
+
+/* ── toggle dropdown ── */
+['a','b'].forEach(side => {
+  document.getElementById('selected-' + side).addEventListener('click', e => {
+    const sel = e.currentTarget;
+    const menu = document.getElementById('menu-' + side);
+    const other = side === 'a' ? 'b' : 'a';
+    sel.classList.toggle('open');
+    menu.classList.toggle('open');
+    // close other
+    document.getElementById('selected-' + other).classList.remove('open');
+    document.getElementById('menu-' + other).classList.remove('open');
+  });
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.fighter-dropdown')) {
+    ['a','b'].forEach(side => {
+      document.getElementById('selected-' + side).classList.remove('open');
+      document.getElementById('menu-' + side).classList.remove('open');
+    });
+  }
+});
+
+/* ── select fighter ── */
+function selectFighter(side, id) {
+  const c = DB.getById(id);
+  state[side] = c;
+  state[side === 'a' ? 'formA' : 'formB'] = 0;
+
+  // update selected display
+  document.getElementById('sel-' + side + '-name').textContent = c.name.toUpperCase();
+  document.getElementById('sel-' + side + '-race').textContent = c.race + ' · ' + c.planet;
+
+  // close menu
+  document.getElementById('selected-' + side).classList.remove('open');
+  document.getElementById('menu-' + side).classList.remove('open');
+
+  // mark selected
+  document.getElementById('menu-' + side).querySelectorAll('.fighter-menu-item').forEach(item => {
+    item.classList.toggle('selected', item.dataset.id === id);
+  });
+
+  // populate form selector
+  const formWrap = document.getElementById('form-wrap-' + side);
+  const formSel = document.getElementById('form-sel-' + side);
+  if (c.transformations && c.transformations.length > 0) {
+    formWrap.style.display = 'block';
+    formSel.innerHTML = c.transformations.map((t,i) => `<option value="${i}">${t.name} (${t.mult})</option>`).join('');
+    formSel.value = '0';
+  } else {
+    formWrap.style.display = 'none';
+  }
+
+  // save to URL
+  const params = new URLSearchParams(location.search);
+  params.set(side, id);
+  history.replaceState({}, '', '?' + params.toString());
+
+  render();
+}
+
+/* ── form change ── */
+['a','b'].forEach(side => {
+  document.getElementById('form-sel-' + side).addEventListener('change', e => {
+    state[side === 'a' ? 'formA' : 'formB'] = parseInt(e.target.value);
+    render();
+  });
+});
+
+/* ── render result ── */
+function render() {
+  const { a, b, formA, formB } = state;
+  const area = document.getElementById('result-area');
+  if (!a || !b) {
+    area.innerHTML = `<div class="empty-state"><div class="empty-icon">◎</div><div class="empty-text">Selecione dois guerreiros para comparar</div></div>`;
+    return;
+  }
+
+  const tfA = a.transformations[formA] || a.transformations[0];
+  const tfB = b.transformations[formB] || b.transformations[0];
+  const kiA = tfA.ki;
+  const kiB = tfB.ki;
+
+  // determine winner by ki (if both known), else by stats sum
+  let winner = null, winnerName = '', margin = '';
+  if (kiA !== null && kiB !== null) {
+    winner = kiA >= kiB ? 'a' : 'b';
+    winnerName = kiA >= kiB ? a.name : b.name;
+    const ratio = Math.max(kiA,kiB) / Math.min(kiA,kiB);
+    margin = ratio >= 10 ? `${Math.round(ratio)}× mais forte` : ratio >= 2 ? `${ratio.toFixed(1)}× mais forte` : 'resultado próximo';
+  } else {
+    const sumA = Object.values(a.stats).reduce((s,v)=>s+v,0);
+    const sumB = Object.values(b.stats).reduce((s,v)=>s+v,0);
+    winner = sumA >= sumB ? 'a' : 'b';
+    winnerName = sumA >= sumB ? a.name : b.name;
+    margin = 'base em stats gerais (Ki desta forma não catalogado)';
+  }
+
+  const pctA = kiA ? logPct(kiA) : null;
+  const pctB = kiB ? logPct(kiB) : null;
+  const maxPct = Math.max(pctA||0, pctB||0);
+
+  // stat bars
+  const STATS = { poder:'Poder', velocidade:'Velocidade', resistencia:'Resistência', tecnica:'Técnica', inteligencia:'Inteligência' };
+  const statRows = Object.entries(STATS).map(([k,label]) => {
+    const vA = a.stats[k]; const vB = b.stats[k];
+    return `
+    <div class="comp-bar-row">
+      <div class="bar-side left">
+        <span class="bar-val left">${vA}</span>
+        <div class="bar-track"><div class="bar-fill-a" data-pct="${vA}"></div></div>
+      </div>
+      <div class="comp-bar-label">${label}</div>
+      <div class="bar-side">
+        <div class="bar-track"><div class="bar-fill-b" data-pct="${vB}"></div></div>
+        <span class="bar-val">${vB}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="result-panel fade-section visible">
+      <div class="result-header">
+        <div class="result-title">${a.name.toUpperCase()} × ${b.name.toUpperCase()}</div>
+        <div class="result-sub">${tfA.name} vs ${tfB.name}</div>
+      </div>
+
+      <div class="winner-banner">
+        <div>
+          <div class="winner-label">Vencedor</div>
+          <div class="winner-name">${winnerName.toUpperCase()}</div>
+        </div>
+        <span class="winner-badge">${margin}</span>
+      </div>
+
+      <div class="comp-bars">${statRows}</div>
+
+      <div class="ki-comp-wrap">
+        <div class="ki-comp-title">Comparação de Ki — escala logarítmica</div>
+        <div class="ki-comp-row">
+          <div class="ki-comp-name a">${a.name.toUpperCase()}</div>
+          <div class="ki-comp-bar-track">
+            <div class="ki-comp-fill-a" id="ki-bar-a" style="width:0"></div>
+          </div>
+          <div class="ki-comp-val">${kiA ? fmt(kiA) : '???'}</div>
+        </div>
+        <div class="ki-comp-row">
+          <div class="ki-comp-name b">${b.name.toUpperCase()}</div>
+          <div class="ki-comp-bar-track">
+            <div class="ki-comp-fill-b" id="ki-bar-b" style="width:0"></div>
+          </div>
+          <div class="ki-comp-val">${kiB ? fmt(kiB) : '???'}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fighters-detail">
+      <div class="fighter-detail-card a">
+        <div class="fdc-name a">${a.name.toUpperCase()}</div>
+        <div class="fdc-form">${tfA.name} · ${tfA.mult}</div>
+        ${[['Raça',a.race],['Planeta',a.planet],['Ki nesta forma',kiA?fmt(kiA):'???'],['Condição',tfA.condition]].map(([k,v])=>`
+          <div class="fdc-row"><span class="fdc-key">${k}</span><span class="fdc-val">${v}</span></div>`).join('')}
+        <a href="Personagens.html?char=${a.id}" class="fdc-link">Ver ficha completa →</a>
+      </div>
+      <div class="fighter-detail-card b">
+        <div class="fdc-name b">${b.name.toUpperCase()}</div>
+        <div class="fdc-form">${tfB.name} · ${tfB.mult}</div>
+        ${[['Raça',b.race],['Planeta',b.planet],['Ki nesta forma',kiB?fmt(kiB):'???'],['Condição',tfB.condition]].map(([k,v])=>`
+          <div class="fdc-row"><span class="fdc-key">${k}</span><span class="fdc-val">${v}</span></div>`).join('')}
+        <a href="Personagens.html?char=${b.id}" class="fdc-link">Ver ficha completa →</a>
+      </div>
+    </div>`;
+
+  // animate stat bars
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill-a, .bar-fill-b').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+    const barA = document.getElementById('ki-bar-a');
+    const barB = document.getElementById('ki-bar-b');
+    if (barA && pctA !== null) barA.style.width = (pctA / Math.max(pctA,pctB||1) * 100) + '%';
+    if (barB && pctB !== null) barB.style.width = (pctB / Math.max(pctA||1,pctB) * 100) + '%';
+  }, 100);
+}
+
+/* ── URL params ── */
+function checkURL() {
+  const params = new URLSearchParams(location.search);
+  const idA = params.get('a');
+  const idB = params.get('b');
+  if (idA && DB.getById(idA)) selectFighter('a', idA);
+  if (idB && DB.getById(idB)) selectFighter('b', idB);
+}
+
+/* ── fade ── */
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-section').forEach(s => obs.observe(s));
+}
+
+/* ── konami ── */
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay');
+  const hint = document.getElementById('konami-hint');
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) hint.classList.add('lit');
+    else hint.classList.remove('lit');
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active'); void overlay.offsetWidth;
+      overlay.classList.add('active'); hint.classList.remove('lit'); buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+buildMenus();
+initFade();
+initKonami();
+checkURL();
+</script>
+</body>
+</html>

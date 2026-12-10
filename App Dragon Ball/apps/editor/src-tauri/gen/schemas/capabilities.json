@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Permissões padrão do Compêndio Editor (incluindo localhost, dialog e auto-updater)","remote":{"urls":["http://127.0.0.1:*/*","http://localhost:*/*"]},"local":true,"windows":["main"],"permissions":["core:default","updater:default","process:default","dialog:default"]}}

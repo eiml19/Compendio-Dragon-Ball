@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Personagens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* ── LIST VIEW ── */
+#list-view { display: block; }
+#detail-view { display: none; }
+
+.list-header { margin-bottom: 32px; }
+.list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+
+/* ── CHARACTER CARD ── */
+.char-card {
+  background: var(--surface);
+  border: 1.5px solid rgba(248,91,26,0.15);
+  border-radius: 6px; overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.char-card:hover {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 1px rgba(248,91,26,0.08), 0 8px 24px rgba(0,0,0,0.4);
+  transform: translateY(-3px);
+}
+.char-card-img {
+  width: 100%; height: 160px; overflow: hidden;
+  background: #151515; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.char-card-img img {
+  width: 100%; height: 100%; object-fit: cover; object-position: top center;
+  transition: transform 0.4s ease;
+}
+.char-card:hover .char-card-img img { transform: scale(1.05); }
+
+/* Aura placeholder */
+.aura-placeholder {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 4px;
+}
+.aura-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid;
+  animation: pulse-ring 3s ease-in-out infinite;
+}
+.aura-ring:nth-child(1) { width: 120px; height: 120px; animation-delay: 0s; }
+.aura-ring:nth-child(2) { width: 85px; height: 85px; animation-delay: 0.5s; }
+.aura-ring:nth-child(3) { width: 50px; height: 50px; animation-delay: 1s; }
+.aura-initial {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 40px; letter-spacing: 2px; z-index: 2;
+}
+@keyframes pulse-ring { 0%,100%{transform:scale(1);opacity:0.4} 50%{transform:scale(1.05);opacity:0.8} }
+
+.char-card-body { padding: 14px; }
+.char-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 1.5px; margin-bottom: 3px; }
+.char-card-race { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.char-card-stat { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.csk { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.csv { font-size: 9px; color: #999; font-family: 'Inter', monospace; }
+.char-card-ki { margin-top: 10px; }
+.cki-label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.cki-key { font-size: 8px; color: #555; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Inter', monospace; }
+.cki-pct { font-size: 8px; color: rgba(243,227,44,0.6); font-family: 'Inter', monospace; }
+
+.no-results { text-align: center; padding: 60px 0; color: #444; font-size: 14px; }
+
+/* ── DETAIL VIEW ── */
+.detail-back { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0; background: none; border: none; padding: 0; transition: color 0.15s; }
+.detail-back:hover { color: var(--orange); }
+
+/* Banner hero */
+.detail-banner {
+  width: 100%; height: 320px; position: relative; overflow: hidden;
+  background: #0a0a0a; margin-bottom: 0;
+  display: flex; align-items: flex-end;
+}
+.detail-banner-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center 20%;
+  filter: blur(18px) brightness(0.35) saturate(1.2);
+  transform: scale(1.08);
+}
+.detail-banner-img {
+  position: absolute; bottom: 0; right: 80px;
+  height: 100%; max-height: 320px;
+  object-fit: contain; object-position: bottom center;
+  filter: drop-shadow(0 0 40px rgba(0,0,0,0.8));
+}
+.detail-banner-aura {
+  position: absolute; right: 80px; bottom: 0;
+  width: 240px; height: 320px;
+  display: flex; align-items: center; justify-content: center;
+}
+.detail-banner-aura .aura-ring { width: 200px; height: 200px; }
+.detail-banner-aura .aura-ring:nth-child(2) { width: 145px; height: 145px; }
+.detail-banner-aura .aura-ring:nth-child(3) { width: 90px; height: 90px; }
+.detail-banner-aura .aura-initial { font-size: 72px; }
+
+.detail-banner-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(10,10,10,0.95) 0%, rgba(10,10,10,0.6) 55%, transparent 80%);
+}
+.detail-banner-content {
+  position: relative; z-index: 2; padding: 32px 32px 24px;
+  display: flex; flex-direction: column; gap: 8px; max-width: 560px;
+}
+@media (max-width: 600px) {
+  .detail-banner { height: 220px; }
+  .detail-banner-img, .detail-banner-aura { right: 16px; height: 90%; }
+  .detail-banner-content { padding: 16px; }
+}
+
+.detail-fullname { font-size: 10px; color: #555; font-family: 'Inter', monospace; }
+.detail-name { font-family: 'Bebas Neue', sans-serif; font-size: clamp(32px, 5vw, 56px); color: #fff; letter-spacing: 3px; line-height: 1; }
+.detail-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.detail-tag { font-size: 9px; padding: 2px 8px; border: 1px solid #2a2a2a; border-radius: 2px; color: #666; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Content below banner */
+.detail-content { background: var(--bg); padding: 32px; }
+@media (max-width: 600px) { .detail-content { padding: 20px 16px; } }
+
+.detail-bio-row { display: grid; grid-template-columns: 1fr 280px; gap: 32px; margin-bottom: 40px; }
+@media (max-width: 860px) { .detail-bio-row { grid-template-columns: 1fr; gap: 20px; } }
+.detail-bio { font-size: 13px; color: var(--muted); line-height: 1.75; }
+.detail-meta-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.detail-meta-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }
+.detail-meta-row:last-child { border-bottom: none; padding-bottom: 0; }
+.detail-meta-key { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.1em; font-family: 'Inter', monospace; }
+.detail-meta-val { font-size: 11px; color: var(--text); font-weight: 500; text-align: right; max-width: 160px; }
+
+/* Sections */
+.detail-section { margin-bottom: 48px; }
+.detail-section-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: #fff; letter-spacing: 2px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+.detail-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+@media (max-width: 500px) { .stats-grid { grid-template-columns: 1fr; } }
+
+/* Transforms */
+.transform-list { display: flex; flex-direction: column; gap: 8px; }
+.transform-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; display: flex; align-items: center; gap: 0; overflow: hidden; transition: border-color 0.2s; }
+.transform-item:hover { border-color: rgba(248,91,26,0.3); }
+.transform-img { width: 64px; height: 64px; object-fit: cover; object-position: top; flex-shrink: 0; background: #111; }
+.transform-img-placeholder { width: 64px; height: 64px; flex-shrink: 0; background: #111; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 22px; }
+.transform-body { flex: 1; padding: 12px 16px; }
+.transform-name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: #ddd; letter-spacing: 1px; margin-bottom: 2px; }
+.transform-cond { font-size: 10px; color: #666; font-family: 'Inter', monospace; }
+.transform-right { padding: 12px 16px; text-align: right; flex-shrink: 0; min-width: 100px; }
+.transform-mult { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; }
+.transform-ki { font-size: 9px; color: #555; font-family: 'Inter', monospace; margin-top: 2px; }
+.transform-ki-bar { width: 80px; margin-top: 4px; margin-left: auto; }
+
+/* Techniques */
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.tech-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 14px 16px; transition: border-color 0.2s; }
+.tech-card:hover { border-color: rgba(248,91,26,0.3); }
+.tech-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.tech-name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: #ddd; letter-spacing: 1px; }
+.tech-type { font-size: 8px; padding: 1px 6px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+.t-ofensiva { background: rgba(248,91,26,0.12); color: var(--orange); }
+.t-defensiva { background: rgba(50,130,255,0.1); color: #5599ff; }
+.t-passiva { background: rgba(50,200,100,0.1); color: #4caf82; }
+.t-especial { background: rgba(243,227,44,0.1); color: var(--yellow); }
+.t-suporte { background: rgba(200,150,255,0.1); color: #cc88ff; }
+.t-mobilidade { background: rgba(0,200,200,0.1); color: #44cccc; }
+.t-corpo { background: rgba(255,100,100,0.1); color: #ff6666; }
+.t-divina { background: rgba(255,200,100,0.1); color: #ffcc44; }
+.t-sacrifício { background: rgba(180,50,50,0.1); color: #cc4444; }
+.t-amplificador { background: rgba(100,255,200,0.1); color: #44ffcc; }
+.tech-desc { font-size: 11px; color: #666; line-height: 1.5; }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html" class="active">Personagens</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Planetas.html">Planetas</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<!-- LIST VIEW -->
+<div id="list-view">
+  <div class="page-inner fade-section">
+    <div class="list-header">
+      <div class="section-label">Banco de dados</div>
+      <h1 class="section-title">Personagens</h1>
+      <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace"><span id="count">0</span> personagens catalogados</p>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap">
+      <div style="position:relative;flex:1;min-width:200px">
+        <input id="quick-search" type="text" class="input-field" placeholder="Filtrar por nome…" style="padding-left:36px">
+        <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#555;font-size:14px;pointer-events:none">⌕</span>
+      </div>
+      <select id="filter-race" class="select-field" style="width:160px"><option value="">Todas as raças</option></select>
+      <select id="filter-saga" class="select-field" style="width:180px"><option value="">Todas as sagas</option></select>
+      <a href="Busca.html" style="text-decoration:none"><button class="btn-ghost">Busca Avançada →</button></a>
+    </div>
+    <div class="list-grid" id="char-grid"></div>
+    <div id="no-results" class="no-results" style="display:none">Nenhum personagem encontrado.</div>
+  </div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div id="detail-view">
+  <!-- Banner -->
+  <div class="detail-banner" id="detail-banner">
+    <div class="detail-banner-bg" id="detail-bg"></div>
+    <div class="detail-banner-overlay"></div>
+    <div id="detail-img-wrap"><!-- img or aura placeholder injected here --></div>
+    <div class="detail-banner-content">
+      <button class="detail-back" id="back-btn" style="color:#888">← Voltar</button>
+      <div class="detail-fullname" id="detail-fullname"></div>
+      <div class="detail-name" id="detail-name"></div>
+      <div class="detail-tags" id="detail-tags"></div>
+    </div>
+  </div>
+
+  <div class="detail-content">
+    <div class="detail-bio-row">
+      <p class="detail-bio" id="detail-bio"></p>
+      <div class="detail-meta-box" id="detail-meta"></div>
+    </div>
+
+    <div class="detail-section fade-section">
+      <div class="detail-section-title">Stats de Combate</div>
+      <div class="stats-grid" id="detail-stats"></div>
+    </div>
+    <div class="detail-section fade-section">
+      <div class="detail-section-title">Transformações</div>
+      <div class="transform-list" id="detail-transforms"></div>
+    </div>
+    <div class="detail-section fade-section">
+      <div class="detail-section-title">Técnicas</div>
+      <div class="tech-grid" id="detail-techniques"></div>
+    </div>
+    <div class="detail-section fade-section" style="text-align:center;padding:24px 0">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Quer confrontar este guerreiro?</p>
+      <a id="compare-link" href="Comparador.html" style="text-decoration:none">
+        <button class="btn-outline">Abrir no Comparador →</button>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="db.js"></script>
+<script>
+const LOG_MAX = Math.log10(9.5e9 + 1);
+function fmt(n) { if (!n && n!==0) return '???'; if (n>=1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'')+'B'; if (n>=1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M'; if (n>=1e3) return (n/1e3).toFixed(0)+'K'; return n.toString(); }
+function logPct(ki) { if (!ki) return null; return Math.round((Math.log10(ki+1)/LOG_MAX)*100); }
+function techTypeClass(t) { return 't-'+(t||'ofensiva').toLowerCase().replace(/ a /,'-'); }
+
+/* ── aura placeholder HTML ── */
+function auraHTML(name, color, large=false) {
+  const sz = large ? 'detail-banner-aura' : 'aura-placeholder';
+  const initSz = large ? 72 : 40;
+  const alpha = color+'33';
+  return `<div class="${sz}">
+    <div class="aura-ring" style="border-color:${color}22"></div>
+    <div class="aura-ring" style="border-color:${color}44"></div>
+    <div class="aura-ring" style="border-color:${color}66"></div>
+    <span class="aura-initial" style="color:${color}">${name[0]}</span>
+  </div>`;
+}
+
+/* ── img with fallback ── */
+function imgWithFallback(src, alt, cssClass, name, color, onError='') {
+  if (!src) return auraHTML(name, color);
+  return `<img src="${src}" alt="${alt}" class="${cssClass}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" loading="lazy">
+          <div style="display:none;position:absolute;inset:0">${auraHTML(name, color)}</div>`;
+}
+
+/* ── populate filters ── */
+function populateFilters() {
+  const re = document.getElementById('filter-race');
+  const se = document.getElementById('filter-saga');
+  DB.getRaces().forEach(r => { const o=document.createElement('option'); o.value=r; o.textContent=r; re.appendChild(o); });
+  DB.getSagas().forEach(s => { const o=document.createElement('option'); o.value=s; o.textContent=s; se.appendChild(o); });
+}
+
+/* ── render list ── */
+function renderList(chars) {
+  const grid = document.getElementById('char-grid');
+  document.getElementById('count').textContent = chars.length;
+  document.getElementById('no-results').style.display = chars.length ? 'none' : 'block';
+  if (!chars.length) { grid.innerHTML=''; return; }
+
+  grid.innerHTML = chars.map(c => {
+    const pct = logPct(c.kiMax);
+    const color = c.color || '#F85B1A';
+    return `<div class="char-card" data-id="${c.id}">
+      <div class="char-card-img" style="background:${color}11">
+        ${auraHTML(c.name, color)}${c.img ? `<img src="${c.img}" alt="${c.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;z-index:1" onerror="this.remove()" loading="lazy">` : ''}
+      </div>
+      <div class="char-card-body">
+        <div class="char-card-name">${c.name}</div>
+        <div class="char-card-race" style="color:${color}">${c.race}</div>
+        <div class="char-card-stat"><span class="csk">Planeta</span><span class="csv">${c.planet}</span></div>
+        <div class="char-card-stat"><span class="csk">Ki Base</span><span class="csv">${fmt(c.kiBase)}</span></div>
+        <div class="char-card-stat"><span class="csk">Status</span><span class="csv">${c.status.split(' ')[0]}</span></div>
+        ${pct!==null?`<div class="char-card-ki">
+          <div class="cki-label"><span class="cki-key">Ki Máx</span><span class="cki-pct">${pct}%</span></div>
+          <div class="ki-track"><div class="ki-fill" data-pct="${pct}"></div></div>
+        </div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.char-card').forEach(card => {
+    card.addEventListener('click', () => showDetail(card.dataset.id));
+  });
+  initKiBars();
+}
+
+/* ── detail view ── */
+function showDetail(id) {
+  const c = DB.getById(id);
+  if (!c) return;
+  history.pushState({ id }, '', '?char='+id);
+  const color = c.color || '#F85B1A';
+
+  // banner bg
+  const bg = document.getElementById('detail-bg');
+  if (c.img) { bg.style.backgroundImage = `url(${c.img})`; }
+  else { bg.style.background = `radial-gradient(circle, ${color}22 0%, #0a0a0a 60%)`; }
+
+  // banner img or aura
+  const imgWrap = document.getElementById('detail-img-wrap');
+  if (c.img) {
+    imgWrap.innerHTML = auraHTML(c.name, color, true) + `<img class="detail-banner-img" src="${c.img}" alt="${c.name}" onerror="this.remove()" loading="lazy" style="position:relative;z-index:2">`;
+  } else {
+    imgWrap.innerHTML = auraHTML(c.name, color, true);
+  }
+
+  // header
+  document.getElementById('detail-fullname').textContent = c.fullName;
+  document.getElementById('detail-name').textContent = c.name.toUpperCase();
+  document.getElementById('detail-tags').innerHTML = [
+    `<span class="badge ${c.canon?'badge-canon':'badge-noncanon'}">${c.canon?'Canon':'Não-Canon'}</span>`,
+    `<span class="badge ${c.status.includes('Vivo')?'badge-alive':'badge-dead'}">${c.status}</span>`,
+    ...c.tags.map(t=>`<span class="detail-tag">${t}</span>`)
+  ].join('');
+
+  // bio
+  document.getElementById('detail-bio').textContent = c.bio;
+
+  // meta
+  document.getElementById('detail-meta').innerHTML = [
+    ['Raça', c.race], ['Planeta', c.planet], ['Saga', c.saga],
+    ['Ki Base', fmt(c.kiBase)], ['Ki Máximo', fmt(c.kiMax)], ['Afiliação', c.affiliation],
+  ].map(([k,v]) => `<div class="detail-meta-row">
+    <span class="detail-meta-key">${k}</span>
+    <span class="detail-meta-val">${v}</span>
+  </div>`).join('');
+
+  // stats
+  const statNames = { poder:'Poder', velocidade:'Velocidade', resistencia:'Resistência', tecnica:'Técnica', inteligencia:'Inteligência' };
+  document.getElementById('detail-stats').innerHTML = Object.entries(c.stats).map(([k,v]) => `
+    <div class="stat-row">
+      <span class="stat-label">${statNames[k]}</span>
+      <div class="stat-track"><div class="stat-fill" data-pct="${v}" style="background:${color}"></div></div>
+      <span class="stat-val">${v}</span>
+    </div>`).join('');
+
+  // transformations
+  document.getElementById('detail-transforms').innerHTML = c.transformations.map((t,i) => {
+    const tfPct = t.ki ? logPct(t.ki) : null;
+    const tfColor = color;
+    const imgEl = t.img
+      ? `<img class="transform-img" src="${t.img}" alt="${t.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" loading="lazy">
+         <div class="transform-img-placeholder" style="display:none;color:${tfColor}">${String(i+1).padStart(2,'0')}</div>`
+      : `<div class="transform-img-placeholder" style="color:${tfColor}">${String(i+1).padStart(2,'0')}</div>`;
+    return `<div class="transform-item">
+      ${imgEl}
+      <div class="transform-body">
+        <div class="transform-name">${t.name}</div>
+        <div class="transform-cond">${t.condition}</div>
+      </div>
+      <div class="transform-right">
+        <div class="transform-mult" style="color:${tfColor}">${t.mult}</div>
+        <div class="transform-ki">${t.ki?fmt(t.ki)+' Ki':'???'}</div>
+        ${tfPct!==null?`<div class="ki-track transform-ki-bar"><div class="ki-fill" data-pct="${tfPct}"></div></div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  // techniques
+  document.getElementById('detail-techniques').innerHTML = c.techniques.map(t => `
+    <div class="tech-card">
+      <div class="tech-header">
+        <span class="tech-name">${t.name}</span>
+        <span class="tech-type ${techTypeClass(t.type)}">${t.type}</span>
+      </div>
+      <p class="tech-desc">${t.desc}</p>
+    </div>`).join('');
+
+  document.getElementById('compare-link').href = 'Comparador.html?a='+id;
+
+  document.getElementById('list-view').style.display = 'none';
+  document.getElementById('detail-view').style.display = 'block';
+  window.scrollTo({ top: 0 });
+  setTimeout(() => { initKiBars(); initStatBars(); initFade(); }, 100);
+}
+
+/* ── back ── */
+document.getElementById('back-btn').addEventListener('click', () => {
+  history.pushState({}, '', location.pathname);
+  document.getElementById('list-view').style.display = 'block';
+  document.getElementById('detail-view').style.display = 'none';
+  window.scrollTo({ top: 0 });
+});
+window.addEventListener('popstate', e => {
+  if (e.state && e.state.id) showDetail(e.state.id);
+  else { document.getElementById('list-view').style.display='block'; document.getElementById('detail-view').style.display='none'; }
+});
+
+/* ── animations ── */
+function initKiBars() {
+  document.querySelectorAll('.ki-fill:not([data-animated])').forEach(el => {
+    el.dataset.animated = '1';
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(entry => { if (entry.isIntersecting) { setTimeout(()=>{ el.style.width=el.dataset.pct+'%'; },150); obs.unobserve(el); } });
+    }, { threshold: 0.3 });
+    obs.observe(el);
+  });
+}
+function initStatBars() {
+  document.querySelectorAll('.stat-fill:not([data-animated])').forEach(el => {
+    el.dataset.animated = '1';
+    setTimeout(() => { el.style.width = el.dataset.pct+'%'; }, 200);
+  });
+}
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) {
+      s.classList.add('visible'); // already in viewport — show immediately
+    } else {
+      obs.observe(s);
+    }
+  });
+}
+
+/* ── filters ── */
+function applyFilters() {
+  renderList(DB.filter({ query: document.getElementById('quick-search').value, race: document.getElementById('filter-race').value, saga: document.getElementById('filter-saga').value }));
+}
+document.getElementById('quick-search').addEventListener('input', applyFilters);
+document.getElementById('filter-race').addEventListener('change', applyFilters);
+document.getElementById('filter-saga').addEventListener('change', applyFilters);
+
+/* ── konami ── */
+function initKonami() {
+  const SEQ=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf=[];
+  const overlay=document.getElementById('super-overlay'), hint=document.getElementById('konami-hint');
+  document.addEventListener('keydown', e=>{
+    buf=[...buf,e.key].slice(-10);
+    if(SEQ.slice(0,buf.length).join(',')===buf.join(',')) hint.classList.add('lit'); else hint.classList.remove('lit');
+    if(buf.join(',')===SEQ.join(',')){overlay.classList.remove('active');void overlay.offsetWidth;overlay.classList.add('active');hint.classList.remove('lit');buf=[];setTimeout(()=>overlay.classList.remove('active'),3000);}
+  });
+}
+
+populateFilters();
+renderList(DB.characters);
+initFade();
+initKonami();
+const urlChar = new URLSearchParams(location.search).get('char');
+if (urlChar && DB.getById(urlChar)) showDetail(urlChar);
+</script>
+</body>
+</html>

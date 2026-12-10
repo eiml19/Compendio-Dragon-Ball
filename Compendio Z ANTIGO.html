@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — O universo Dragon Ball, decodificado.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --orange: #F85B1A;
+  --yellow: #F3E32C;
+  --bg: #121212;
+  --surface: #1E1E1E;
+  --surface2: #1A1A1A;
+  --deep: #0F0F0F;
+  --deeper: #0A0A0A;
+  --text: #E0E0E0;
+  --muted: #888;
+  --border: #2a2a2a;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+}
+
+/* ── NAVBAR ─────────────────────────────────── */
+#navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10,10,10,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid #1e1e1e;
+  height: 52px;
+  display: flex; align-items: center;
+  padding: 0 32px;
+  justify-content: space-between;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+#navbar.hidden { transform: translateY(-100%); opacity: 0; }
+
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none;
+}
+.nav-logo-badge {
+  width: 26px; height: 26px;
+  border: 1.5px solid var(--orange);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-logo-badge span {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 14px; color: var(--orange); line-height: 1;
+}
+.nav-logo-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px; color: var(--text); letter-spacing: 2px;
+}
+.nav-links {
+  display: flex; align-items: center; gap: 24px;
+}
+.nav-links a {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px; color: var(--muted);
+  text-decoration: none; letter-spacing: 0.04em;
+  transition: color 0.15s;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-search-btn {
+  width: 28px; height: 28px;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: transparent; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 14px;
+  transition: border-color 0.15s, color 0.15s;
+}
+.nav-search-btn:hover { border-color: var(--orange); color: var(--orange); }
+.nav-ham { display: none; }
+
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .nav-ham {
+    display: flex; flex-direction: column; gap: 4px;
+    background: transparent; border: none; cursor: pointer; padding: 4px;
+  }
+  .nav-ham span {
+    display: block; width: 18px; height: 1.5px; background: var(--muted);
+  }
+}
+
+/* ── HERO ───────────────────────────────────── */
+#hero {
+  min-height: 100vh;
+  display: flex; align-items: center;
+  padding: 80px 32px 60px;
+  position: relative; overflow: hidden;
+  background: var(--bg);
+}
+
+/* Radial glow background */
+.hero-glow {
+  position: absolute;
+  pointer-events: none;
+}
+.hero-glow-1 {
+  top: 50%; left: 40%;
+  transform: translate(-50%, -50%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(248,91,26,0.06) 0%, transparent 65%);
+}
+.hero-glow-2 {
+  top: 30%; right: -100px;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(248,91,26,0.04) 0%, transparent 70%);
+}
+
+/* Grid lines */
+.hero-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(248,91,26,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(248,91,26,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+.hero-inner {
+  max-width: 1200px; margin: 0 auto; width: 100%;
+  display: flex; align-items: center; gap: 60px;
+  position: relative; z-index: 2;
+}
+
+.hero-left { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 10px; font-weight: 600;
+  color: var(--orange); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.hero-eyebrow::before {
+  content: ''; width: 20px; height: 1px; background: var(--orange);
+}
+
+.hero-headline {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(40px, 6vw, 80px);
+  line-height: 0.95;
+  color: #fff;
+  letter-spacing: 2px;
+}
+.hero-headline span { color: var(--orange); }
+
+.hero-sub {
+  font-size: 14px; color: var(--muted);
+  line-height: 1.7; max-width: 420px;
+  font-weight: 400;
+}
+
+/* Search */
+.hero-search-wrap { position: relative; max-width: 520px; }
+.hero-search {
+  width: 100%;
+  background: #1a1a1a;
+  border: 1.5px solid var(--orange);
+  border-radius: 4px;
+  padding: 13px 48px 13px 16px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px; color: var(--text);
+  outline: none;
+  transition: box-shadow 0.2s;
+}
+.hero-search::placeholder { color: #555; }
+.hero-search:focus { box-shadow: 0 0 0 3px rgba(248,91,26,0.15); }
+.hero-search-icon {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--orange); font-size: 18px; pointer-events: none;
+}
+
+/* Autocomplete dropdown */
+.search-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: #161616;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  z-index: 200;
+  display: none;
+}
+.search-dropdown.open { display: block; }
+.search-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #1a1a1a;
+  transition: background 0.12s;
+}
+.search-item:last-child { border-bottom: none; }
+.search-item:hover, .search-item.active { background: #1e1e1e; }
+.search-item-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--orange); flex-shrink: 0;
+}
+.search-item-name {
+  font-size: 13px; color: var(--text); flex: 1;
+}
+.search-item-tag {
+  font-size: 10px; color: #555;
+  border: 1px solid #2a2a2a; padding: 1px 6px; border-radius: 2px;
+  font-family: 'Inter', sans-serif;
+}
+.search-footer {
+  padding: 6px 14px;
+  font-size: 10px; color: #444;
+  display: flex; gap: 10px;
+}
+
+.hero-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.cta-primary {
+  background: var(--orange);
+  color: #121212;
+  border: none; border-radius: 3px;
+  padding: 11px 24px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.cta-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+.cta-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid #555; border-radius: 3px;
+  padding: 11px 24px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px; font-weight: 500;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.cta-secondary:hover { border-color: var(--text); }
+
+/* Hero right — Ki aura */
+.hero-right {
+  flex-shrink: 0; width: 320px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.ki-aura {
+  width: 260px; height: 260px; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.ki-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(248,91,26,0.12);
+  animation: pulse-ring 3s ease-in-out infinite;
+}
+.ki-ring:nth-child(1) { width: 260px; height: 260px; animation-delay: 0s; }
+.ki-ring:nth-child(2) { width: 200px; height: 200px; animation-delay: 0.5s; border-color: rgba(248,91,26,0.18); }
+.ki-ring:nth-child(3) { width: 140px; height: 140px; animation-delay: 1s; border-color: rgba(248,91,26,0.28); }
+.ki-ring:nth-child(4) { width: 80px; height: 80px; animation-delay: 1.5s; border-color: rgba(248,91,26,0.4); }
+
+@keyframes pulse-ring {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+.ki-core {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(248,91,26,0.4) 0%, transparent 70%);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; z-index: 2;
+}
+.ki-core-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px; color: var(--orange); letter-spacing: 3px;
+}
+
+@media (max-width: 900px) {
+  .hero-right { display: none; }
+  #hero { padding: 100px 20px 60px; }
+  .hero-inner { flex-direction: column; align-items: flex-start; gap: 32px; }
+}
+
+/* ── SECTION FADE-IN ─────────────────────────── */
+.fade-section {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.fade-section.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── SECTION COMMONS ─────────────────────────── */
+.section-label {
+  font-size: 10px; font-weight: 600; color: var(--orange);
+  letter-spacing: 0.12em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 6px;
+}
+.section-label::before {
+  content: ''; width: 16px; height: 1px; background: var(--orange);
+}
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(28px, 4vw, 44px);
+  color: #fff; letter-spacing: 2px;
+}
+.section-sub {
+  font-size: 12px; color: #555; margin-top: 4px;
+  font-family: 'Inter', monospace;
+}
+
+/* ── MAIS BUSCADOS ────────────────────────────── */
+#trending {
+  background: #161616;
+  padding: 80px 32px;
+}
+.trending-inner { max-width: 1200px; margin: 0 auto; }
+.trending-header { margin-bottom: 28px; }
+.trending-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .trending-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 500px) {
+  .trending-grid { grid-template-columns: 1fr; }
+}
+
+.char-card {
+  background: var(--surface);
+  border: 1.5px solid rgba(248,91,26,0.15);
+  border-left: 3px solid var(--orange);
+  border-radius: 4px;
+  padding: 18px 16px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  position: relative; overflow: hidden;
+}
+.char-card::after {
+  content: ''; position: absolute;
+  inset: 0; background: linear-gradient(135deg, rgba(248,91,26,0.03) 0%, transparent 60%);
+  pointer-events: none;
+}
+.char-card:hover {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 1px rgba(248,91,26,0.1), 0 8px 24px rgba(0,0,0,0.3);
+  transform: translateY(-2px);
+}
+.char-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px; color: #fff; letter-spacing: 1.5px;
+  margin-bottom: 10px;
+  display: flex; align-items: baseline; justify-content: space-between;
+}
+.char-rank {
+  font-size: 10px; color: rgba(248,91,26,0.5);
+  font-family: 'Inter', monospace; letter-spacing: 0;
+}
+.char-stats { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+.char-stat {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.char-stat-key {
+  font-size: 9px; color: #555; text-transform: uppercase;
+  letter-spacing: 0.08em; font-family: 'Inter', monospace;
+}
+.char-stat-val {
+  font-size: 10px; color: #aaa; font-family: 'Inter', monospace;
+}
+.ki-label-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 4px;
+}
+.ki-label {
+  font-size: 8px; color: #555; text-transform: uppercase;
+  letter-spacing: 0.1em; font-family: 'Inter', monospace;
+}
+.ki-val { font-size: 9px; color: rgba(243,227,44,0.7); font-family: 'Inter', monospace; }
+.ki-track {
+  height: 4px; background: #1a1a1a;
+  border-radius: 2px; overflow: hidden;
+}
+.ki-fill {
+  height: 100%; background: var(--yellow);
+  border-radius: 2px;
+  width: 0;
+  transition: width 1.2s cubic-bezier(0.22,1,0.36,1);
+}
+
+/* ── EXPLORAR CATEGORIA ───────────────────────── */
+#categories {
+  background: var(--bg);
+  padding: 80px 32px;
+}
+.categories-inner { max-width: 1200px; margin: 0 auto; }
+.cat-tabs {
+  display: flex; gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin: 24px 0 0;
+  overflow-x: auto;
+}
+.cat-tab {
+  padding: 10px 20px;
+  border-bottom: 2px solid transparent;
+  font-size: 12px; color: #666;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  cursor: pointer; white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+  background: none; border-top: none; border-left: none; border-right: none;
+  font-family: 'Inter', sans-serif; font-weight: 500;
+  display: flex; align-items: center; gap: 6px;
+}
+.cat-tab .cat-icon { font-size: 14px; }
+.cat-tab.active {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+}
+.cat-tab:hover:not(.active) { color: var(--text); }
+
+.cat-panel { display: none; padding: 28px 0 0; }
+.cat-panel.active { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 700px) {
+  .cat-panel.active { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) {
+  .cat-panel.active { grid-template-columns: 1fr; }
+}
+
+.cat-entry {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 4px; padding: 16px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cat-entry:hover {
+  border-color: rgba(248,91,26,0.4);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.cat-entry-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 15px; color: #ddd; letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.cat-entry-meta {
+  font-size: 10px; color: #555; font-family: 'Inter', monospace;
+}
+.cat-entry-badge {
+  display: inline-block; margin-top: 8px;
+  font-size: 9px; padding: 2px 8px; border-radius: 2px;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.badge-canon { background: rgba(248,91,26,0.12); color: var(--orange); }
+.badge-noncanon { background: rgba(255,255,255,0.05); color: #555; border: 1px solid #2a2a2a; }
+
+/* ── COMPARADOR ───────────────────────────────── */
+#comparador {
+  background: var(--deep);
+  padding: 80px 32px;
+}
+.comparador-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; gap: 48px; align-items: center;
+}
+.comp-desc { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.comp-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(30px, 4vw, 52px);
+  color: #fff; letter-spacing: 2px; line-height: 1;
+}
+.comp-sub {
+  font-size: 14px; color: var(--muted); line-height: 1.7;
+}
+.cta-outline-orange {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1.5px solid var(--orange); border-radius: 3px;
+  padding: 10px 22px; color: var(--orange);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; cursor: pointer;
+  background: transparent;
+  transition: background 0.2s, color 0.2s;
+  font-family: 'Inter', sans-serif;
+  align-self: flex-start;
+}
+.cta-outline-orange:hover {
+  background: rgba(248,91,26,0.08);
+}
+
+.comp-fighters {
+  flex: 1.2;
+  display: flex; align-items: center; gap: 12px;
+}
+.fighter-card {
+  flex: 1;
+  background: #1a1a1a;
+  border: 1.5px solid var(--border);
+  border-radius: 4px; padding: 18px 16px;
+}
+.fighter-label {
+  font-size: 9px; color: #555; text-transform: uppercase;
+  letter-spacing: 0.1em; margin-bottom: 6px; font-family: 'Inter', monospace;
+}
+.fighter-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px; color: #fff; letter-spacing: 1.5px;
+}
+.fighter-form {
+  font-size: 10px; color: var(--orange); margin-bottom: 12px;
+  font-family: 'Inter', monospace;
+}
+.fighter-ki-label {
+  font-size: 8px; color: #555; text-transform: uppercase;
+  letter-spacing: 0.1em; font-family: 'Inter', monospace;
+  display: flex; justify-content: space-between; margin-bottom: 4px;
+}
+.fighter-ki-val { color: var(--yellow); }
+
+.vs-badge {
+  width: 40px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.vs-badge span {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px; color: rgba(248,91,26,0.6); letter-spacing: 3px;
+}
+
+@media (max-width: 860px) {
+  .comparador-inner { flex-direction: column; gap: 32px; }
+  .comp-fighters { width: 100%; }
+}
+
+/* ── AUTORIDADE ───────────────────────────────── */
+#authority {
+  background: #0e0e0e;
+  padding: 72px 32px;
+  border-top: 1px solid #1a1a1a;
+}
+.authority-inner { max-width: 1100px; margin: 0 auto; }
+.authority-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  margin-top: 32px;
+}
+@media (max-width: 700px) {
+  .authority-cols { grid-template-columns: 1fr; gap: 24px; }
+}
+.authority-col {}
+.auth-icon {
+  font-size: 20px; color: var(--orange); margin-bottom: 12px;
+  display: block;
+}
+.auth-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px; color: #ddd; letter-spacing: 1px; margin-bottom: 6px;
+}
+.auth-desc {
+  font-size: 12px; color: #666; line-height: 1.6;
+}
+
+/* ── FOOTER ───────────────────────────────────── */
+footer {
+  background: var(--deeper);
+  padding: 40px 32px 28px;
+  border-top: 1px solid #1a1a1a;
+}
+.footer-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; gap: 32px; justify-content: space-between; flex-wrap: wrap;
+}
+.footer-brand {}
+.footer-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px; color: #555; letter-spacing: 2px;
+}
+.footer-tagline { font-size: 11px; color: #444; margin-top: 4px; }
+.footer-nav {
+  display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+}
+.footer-nav a {
+  font-size: 11px; color: rgba(224,224,224,0.35);
+  text-decoration: none; text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: color 0.15s;
+}
+.footer-nav a:hover { color: rgba(224,224,224,0.7); }
+.footer-legal { font-size: 10px; color: #333; line-height: 1.6; max-width: 260px; }
+.footer-bottom {
+  max-width: 1100px; margin: 24px auto 0;
+  border-top: 1px solid #1a1a1a; padding-top: 16px;
+  font-size: 10px; color: #2a2a2a;
+}
+
+/* ── SUPER SAIYAJIN EASTER EGG ──────────────── */
+#super-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  pointer-events: none; display: none;
+  border: 2px solid var(--yellow);
+}
+#super-overlay.active { display: block; animation: super-flash 3s forwards; }
+#super-text {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(32px, 6vw, 72px);
+  color: var(--yellow); letter-spacing: 10px;
+  text-shadow: 0 0 60px rgba(243,227,44,0.8), 0 0 120px rgba(243,227,44,0.4);
+  text-align: center; white-space: nowrap;
+}
+@keyframes super-flash {
+  0% { opacity: 0; background: rgba(243,227,44,0.04); }
+  10% { opacity: 1; background: rgba(243,227,44,0.06); }
+  80% { opacity: 1; }
+  100% { opacity: 0; background: rgba(243,227,44,0); }
+}
+
+/* ── KONAMI HINT ─────────────────────────────── */
+#konami-hint {
+  position: fixed; bottom: 16px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px; color: #2a2a2a;
+  font-family: 'Inter', monospace;
+  letter-spacing: 0.05em; white-space: nowrap;
+  pointer-events: none; z-index: 50;
+  transition: color 0.5s;
+}
+#konami-hint.lit { color: #444; }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Planetas.html">Planetas</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+  <button class="nav-ham" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-glow hero-glow-1"></div>
+  <div class="hero-glow hero-glow-2"></div>
+  <div class="hero-grid"></div>
+
+  <div class="hero-inner">
+    <div class="hero-left">
+      <span class="hero-eyebrow">Banco de dados definitivo</span>
+      <h1 class="hero-headline">
+        O universo<br>
+        Dragon Ball,<br>
+        <span>decodificado.</span>
+      </h1>
+      <p class="hero-sub">
+        Acesse o banco de dados definitivo. Personagens, multiplicadores de poder e história, sem anúncios e sem enrolação.
+      </p>
+
+      <div class="hero-search-wrap">
+        <input
+          id="hero-search"
+          class="hero-search"
+          type="text"
+          placeholder="Buscar personagem, técnica ou planeta…"
+          autocomplete="off"
+          autofocus
+        >
+        <span class="hero-search-icon">⌕</span>
+        <div id="search-dropdown" class="search-dropdown">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <div class="hero-ctas">
+        <a href="Personagens.html" style="text-decoration:none"><button class="cta-primary">Pesquisar Personagem</button></a>
+        <a href="Busca.html" style="text-decoration:none"><button class="cta-secondary">Busca Avançada</button></a>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="ki-aura">
+        <div class="ki-ring"></div>
+        <div class="ki-ring"></div>
+        <div class="ki-ring"></div>
+        <div class="ki-ring"></div>
+        <div class="ki-core">
+          <span class="ki-core-text">Z</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIS BUSCADOS -->
+<section id="trending" class="fade-section">
+  <div class="trending-inner">
+    <div class="trending-header">
+      <div class="section-label">Dados ao vivo</div>
+      <h2 class="section-title">Mais Buscados Esta Semana</h2>
+      <p class="section-sub">Dados em tempo real via The Dragon Ball API</p>
+    </div>
+    <div class="trending-grid" id="trending-grid">
+      <!-- cards injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- EXPLORAR POR CATEGORIA -->
+<section id="categories" class="fade-section">
+  <div class="categories-inner">
+    <div class="section-label">Universo</div>
+    <h2 class="section-title">Explorar por Categoria</h2>
+
+    <div class="cat-tabs" role="tablist">
+      <button class="cat-tab active" data-tab="personagens" role="tab"><span class="cat-icon">◈</span> Personagens</button>
+      <button class="cat-tab" data-tab="transformacoes" role="tab"><span class="cat-icon">◬</span> Transformações</button>
+      <button class="cat-tab" data-tab="planetas" role="tab"><span class="cat-icon">⬡</span> Planetas</button>
+      <button class="cat-tab" data-tab="tecnicas" role="tab"><span class="cat-icon">◎</span> Técnicas</button>
+    </div>
+
+    <div id="panel-personagens" class="cat-panel active" role="tabpanel"></div>
+    <div id="panel-transformacoes" class="cat-panel" role="tabpanel"></div>
+    <div id="panel-planetas" class="cat-panel" role="tabpanel"></div>
+    <div id="panel-tecnicas" class="cat-panel" role="tabpanel"></div>
+  </div>
+</section>
+
+<!-- COMPARADOR -->
+<section id="comparador" class="fade-section">
+  <div class="comparador-inner">
+    <div class="comp-desc">
+      <div class="section-label">Feature</div>
+      <h2 class="comp-title">Comparador<br>de Poder</h2>
+      <p class="comp-sub">Coloque dois guerreiros frente a frente. A matemática decide.</p>
+      <a href="Comparador.html" style="text-decoration:none"><button class="cta-outline-orange">Abrir Comparador →</button></a>
+    </div>
+
+    <div class="comp-fighters" id="comp-fighters">
+      <div class="fighter-card">
+        <div class="fighter-label">Guerreiro A</div>
+        <div class="fighter-name">GOKU</div>
+        <div class="fighter-form">Super Saiyajin 3</div>
+        <div class="fighter-ki-label">
+          <span>Ki Power</span>
+          <span class="fighter-ki-val">400×</span>
+        </div>
+        <div class="ki-track"><div class="ki-fill" data-pct="88"></div></div>
+      </div>
+
+      <div class="vs-badge"><span>VS</span></div>
+
+      <div class="fighter-card">
+        <div class="fighter-label">Guerreiro B</div>
+        <div class="fighter-name">MAJIN BOO</div>
+        <div class="fighter-form">Boo Gordo</div>
+        <div class="fighter-ki-label">
+          <span>Ki Power</span>
+          <span class="fighter-ki-val">270×</span>
+        </div>
+        <div class="ki-track"><div class="ki-fill" data-pct="72"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AUTORIDADE -->
+<section id="authority" class="fade-section">
+  <div class="authority-inner">
+    <div class="section-label">Fontes</div>
+    <h2 class="section-title">De onde vêm esses dados?</h2>
+    <div class="authority-cols">
+      <div class="authority-col">
+        <span class="auth-icon">⬡</span>
+        <div class="auth-title">The Dragon Ball API</div>
+        <p class="auth-desc">Integração em tempo real com a base de dados comunitária mais completa do universo.</p>
+      </div>
+      <div class="authority-col">
+        <span class="auth-icon">◫</span>
+        <div class="auth-title">Databooks Oficiais</div>
+        <p class="auth-desc">Daizenshuu e Super Exciting Guide — as fontes que a própria Toei reconhece.</p>
+      </div>
+      <div class="authority-col">
+        <span class="auth-icon">◈</span>
+        <div class="auth-title">Canon Separado de Não-Canon</div>
+        <p class="auth-desc">Dragon Ball Super, GT e filmes antigos identificados claramente em cada ficha.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">Compêndio Z</div>
+      <div class="footer-tagline">O universo Dragon Ball, decodificado.</div>
+    </div>
+    <nav class="footer-nav">
+      <a href="Personagens.html">Personagens</a>
+      <a href="Tecnicas.html">Técnicas</a>
+      <a href="Planetas.html">Planetas</a>
+      <a href="Comparador.html">Comparador</a>
+      <a href="Busca.html">Busca</a>
+      <a href="#">API</a>
+    </nav>
+    <div class="footer-legal">
+      Dados fornecidos pela The Dragon Ball API. Dragon Ball é propriedade de Akira Toriyama, Toei Animation e Shueisha. Este portal não possui afiliação oficial.
+    </div>
+  </div>
+  <div class="footer-bottom">© 2026 Compêndio Z</div>
+</footer>
+
+<!-- EASTER EGG OVERLAY -->
+<div id="super-overlay">
+  <div id="super-text">SUPER SAIYAJIN ★</div>
+</div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script>
+/* ─── DATA ──────────────────────────────────────── */
+const CHARACTERS = [
+  { name: 'GOKU', race: 'Saiyajin', planet: 'Terra', kiBase: '3.000.000', kiPct: 95, rank: '#1' },
+  { name: 'VEGETA', race: 'Saiyajin', planet: 'Vegeta', kiBase: '2.800.000', kiPct: 89, rank: '#2' },
+  { name: 'GOHAN', race: 'Meio-Saiyajin', planet: 'Terra', kiBase: '1.200.000', kiPct: 71, rank: '#3' },
+  { name: 'PICCOLO', race: 'Namekusei-jin', planet: 'Terra', kiBase: '800.000', kiPct: 58, rank: '#4' },
+];
+
+const CATEGORIES = {
+  personagens: [
+    { name: 'Son Goku', meta: 'Saiyajin · Terra · Base Ki: 3.000.000', badge: 'canon' },
+    { name: 'Vegeta', meta: 'Saiyajin · Planeta Vegeta · Base Ki: 2.800.000', badge: 'canon' },
+    { name: 'Gohan', meta: 'Meio-Saiyajin · Terra · Base Ki: 1.200.000', badge: 'canon' },
+    { name: 'Piccolo', meta: 'Namekusei-jin · Terra · Base Ki: 800.000', badge: 'canon' },
+    { name: 'Freezer', meta: 'Changeano · Planeta Vegeta · Base Ki: 530.000', badge: 'canon' },
+    { name: 'Jiren', meta: 'Raça Desconhecida · Universo 11 · Base Ki: ???', badge: 'canon' },
+  ],
+  transformacoes: [
+    { name: 'Super Saiyajin', meta: 'Multiplicador: 50× Ki Base · Condição: raiva extrema', badge: 'canon' },
+    { name: 'Super Saiyajin 2', meta: 'Multiplicador: 100× Ki Base · Condição: raiva + treino', badge: 'canon' },
+    { name: 'Super Saiyajin 3', meta: 'Multiplicador: 400× Ki Base · Custo: enorme de Ki', badge: 'canon' },
+    { name: 'Ultra Instinto', meta: 'Multiplicador: incalculável · Condição: quebra de limites', badge: 'canon' },
+    { name: 'Super Saiyajin 4', meta: 'Multiplicador: estimado 500× · Origem: Dragon Ball GT', badge: 'noncanon' },
+    { name: 'Super Saiyajin God', meta: 'Multiplicador: divino · Condição: ritual dos 5 Saiyajins', badge: 'canon' },
+  ],
+  planetas: [
+    { name: 'Terra', meta: 'Sistema Solar · Nível de ameaça: baixo · Habitantes: Humanos', badge: 'canon' },
+    { name: 'Namek', meta: 'Setor Outer · Esferas do Dragão originais · Namekusei-jins', badge: 'canon' },
+    { name: 'Planeta Vegeta', meta: 'Destruído por Freezer · Saiyajins · 737 DC', badge: 'canon' },
+    { name: 'Universo 11', meta: 'Sede dos Pride Troopers · Jiren e Toppo', badge: 'canon' },
+    { name: 'Kaiosama', meta: 'Planeta do Kaio do Norte · Tamanho: pequeno', badge: 'canon' },
+    { name: 'Yardrat', meta: 'Goku aprendeu Shunkan Idou aqui · Yardratians', badge: 'canon' },
+  ],
+  tecnicas: [
+    { name: 'Kamehameha', meta: 'Usuário: Goku, Gohan e outros · Origem: Mestre Kame', badge: 'canon' },
+    { name: 'Hakai', meta: 'Usuário: Beerus, Toppo · Poder dos Deuses da Destruição', badge: 'canon' },
+    { name: 'Final Flash', meta: 'Usuário: Vegeta · Carga lenta, destruição máxima', badge: 'canon' },
+    { name: 'Shunkan Idou', meta: 'Usuário: Goku · Teleporte instantâneo via Ki', badge: 'canon' },
+    { name: 'Masenko', meta: 'Usuário: Gohan, Piccolo · Ki concentrado acima da cabeça', badge: 'canon' },
+    { name: 'Special Beam Cannon', meta: 'Usuário: Piccolo · Penetra qualquer defesa', badge: 'canon' },
+  ],
+};
+
+const SEARCH_DATA = [
+  { name: 'Son Goku', tag: 'Personagem' },
+  { name: 'Vegeta', tag: 'Personagem' },
+  { name: 'Gohan', tag: 'Personagem' },
+  { name: 'Piccolo', tag: 'Personagem' },
+  { name: 'Freezer', tag: 'Personagem' },
+  { name: 'Kamehameha', tag: 'Técnica' },
+  { name: 'Hakai', tag: 'Técnica' },
+  { name: 'Final Flash', tag: 'Técnica' },
+  { name: 'Namek', tag: 'Planeta' },
+  { name: 'Super Saiyajin', tag: 'Transformação' },
+  { name: 'Ultra Instinto', tag: 'Transformação' },
+];
+
+/* ─── RENDER TRENDING CARDS ─────────────────────── */
+function renderTrending() {
+  const grid = document.getElementById('trending-grid');
+  grid.innerHTML = CHARACTERS.map(c => `
+    <div class="char-card">
+      <div class="char-name">
+        ${c.name}
+        <span class="char-rank">${c.rank}</span>
+      </div>
+      <div class="char-stats">
+        <div class="char-stat">
+          <span class="char-stat-key">Raça</span>
+          <span class="char-stat-val">${c.race}</span>
+        </div>
+        <div class="char-stat">
+          <span class="char-stat-key">Planeta</span>
+          <span class="char-stat-val">${c.planet}</span>
+        </div>
+        <div class="char-stat">
+          <span class="char-stat-key">Ki Base</span>
+          <span class="char-stat-val">${c.kiBase}</span>
+        </div>
+      </div>
+      <div class="ki-label-row">
+        <span class="ki-label">Ki (log scale)</span>
+        <span class="ki-val">${c.kiPct}%</span>
+      </div>
+      <div class="ki-track">
+        <div class="ki-fill" data-pct="${c.kiPct}"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ─── RENDER CATEGORY PANELS ────────────────────── */
+function renderCategories() {
+  Object.entries(CATEGORIES).forEach(([key, items]) => {
+    const panel = document.getElementById('panel-' + key);
+    if (!panel) return;
+    panel.innerHTML = items.map(item => `
+      <div class="cat-entry">
+        <div class="cat-entry-name">${item.name}</div>
+        <div class="cat-entry-meta">${item.meta}</div>
+        <span class="cat-entry-badge ${item.badge === 'canon' ? 'badge-canon' : 'badge-noncanon'}">
+          ${item.badge === 'canon' ? 'Canon' : 'Não-Canon'}
+        </span>
+      </div>
+    `).join('');
+  });
+}
+
+/* ─── TABS ──────────────────────────────────────── */
+function initTabs() {
+  document.querySelectorAll('.cat-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.cat-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      const panel = document.getElementById('panel-' + tab.dataset.tab);
+      if (panel) panel.classList.add('active');
+    });
+  });
+}
+
+/* ─── KI BAR INTERSECTION OBSERVER ─────────────── */
+function initKiBars() {
+  const fills = document.querySelectorAll('.ki-fill');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const pct = el.dataset.pct;
+        setTimeout(() => { el.style.width = pct + '%'; }, 150);
+        obs.unobserve(el);
+      }
+    });
+  }, { threshold: 0.3 });
+  fills.forEach(f => obs.observe(f));
+}
+
+/* ─── FADE IN SECTIONS ──────────────────────────── */
+function initFadeIn() {
+  const sections = document.querySelectorAll('.fade-section');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  sections.forEach(s => obs.observe(s));
+}
+
+/* ─── SEARCH DROPDOWN ───────────────────────────── */
+function initSearch() {
+  const input = document.getElementById('hero-search');
+  const dropdown = document.getElementById('search-dropdown');
+  let activeIdx = -1;
+
+  function renderDropdown(query) {
+    if (!query.trim()) {
+      dropdown.classList.remove('open');
+      return;
+    }
+    const q = query.toLowerCase();
+    const results = SEARCH_DATA.filter(d => d.name.toLowerCase().includes(q)).slice(0, 5);
+    if (!results.length) {
+      dropdown.classList.remove('open');
+      return;
+    }
+    dropdown.innerHTML = results.map((r, i) => `
+      <div class="search-item${i === activeIdx ? ' active' : ''}" data-idx="${i}">
+        <div class="search-item-dot"></div>
+        <span class="search-item-name">${r.name}</span>
+        <span class="search-item-tag">${r.tag}</span>
+      </div>
+    `).join('') + `<div class="search-footer">
+      <span>↑↓ navegar</span><span>⏎ abrir</span><span>esc fechar</span>
+    </div>`;
+    dropdown.classList.add('open');
+
+    dropdown.querySelectorAll('.search-item').forEach(item => {
+      item.addEventListener('mousedown', e => {
+        e.preventDefault();
+        input.value = results[parseInt(item.dataset.idx)].name;
+        dropdown.classList.remove('open');
+      });
+    });
+  }
+
+  input.addEventListener('input', e => {
+    activeIdx = -1;
+    renderDropdown(e.target.value);
+  });
+
+  input.addEventListener('keydown', e => {
+    const items = dropdown.querySelectorAll('.search-item');
+    if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(activeIdx + 1, items.length - 1); renderDropdown(input.value); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(activeIdx - 1, 0); renderDropdown(input.value); }
+    else if (e.key === 'Escape') { dropdown.classList.remove('open'); }
+    else if (e.key === 'Enter') {
+      if (activeIdx >= 0 && items[activeIdx]) {
+        input.value = items[activeIdx].querySelector('.search-item-name').textContent;
+        dropdown.classList.remove('open');
+      }
+    }
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.hero-search-wrap')) dropdown.classList.remove('open');
+  });
+}
+
+/* ─── KONAMI EASTER EGG ─────────────────────────── */
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay');
+  const hint = document.getElementById('konami-hint');
+
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    // Light up hint when starting the sequence
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) {
+      hint.classList.add('lit');
+    } else {
+      hint.classList.remove('lit');
+    }
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active');
+      void overlay.offsetWidth; // reflow
+      overlay.classList.add('active');
+      hint.classList.remove('lit');
+      buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+/* ─── INIT ──────────────────────────────────────── */
+renderTrending();
+renderCategories();
+initTabs();
+initKiBars();
+initFadeIn();
+initSearch();
+initKonami();
+</script>
+</body>
+</html>

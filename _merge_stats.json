@@ -1,0 +1,97 @@
+{
+  "mdCount": 117,
+  "currentDbCount": 0,
+  "mergedCount": 117,
+  "mergedIndices": [],
+  "firstFew": [
+    {
+      "name": "Son Goku",
+      "bio": "Nascido como Kakarot, filho do guerreiro Bardock, foi enviado à Terra como bebê antes da destruição do Planeta Vegeta. Criado pelo avô Son Gohan, tornou-se o maior guerreiro do Universo 7. Atingiu transformações além da compreensão dos próprios deuses, incluindo o Ultra Instinto Dominado.",
+      "raca": "Saiyajin",
+      "planeta": "Terra (origem: Planeta Vegeta)",
+      "saga": "Dragon Ball",
+      "kiBase": "3.000.000",
+      "kiMax": "9.000.000.000",
+      "afiliacao": "Z Warriors",
+      "poder": 950,
+      "velocidade": 920,
+      "resistencia": 880,
+      "tecnica": 850,
+      "tecnicas": [
+        {
+          "nome": "Kamehameha (Ofensiva)",
+          "japones": "",
+          "categoria": "Especial"
+        },
+        {
+          "nome": "Teletransporte",
+          "japones": "Shunkan Idou",
+          "categoria": "Mobilidade"
+        },
+        {
+          "nome": "Kaio-ken (Amplificador)",
+          "japones": "",
+          "categoria": "Especial"
+        },
+        {
+          "nome": "Genki-Dama",
+          "japones": "Bomba de Energia",
+          "categoria": "Especial"
+        },
+        {
+          "nome": "Soco do Dragão (Corpo a Corpo)",
+          "japones": "",
+          "categoria": "Especial"
+        },
+        {
+          "nome": "Ultra Instinto (Passiva/Transformação)",
+          "japones": "",
+          "categoria": "Especial"
+        }
+      ],
+      "tags": []
+    },
+    {
+      "name": "Vegeta",
+      "bio": "Príncipe da raça Saiyajin e filho do Rei Vegeta. Rival eterno de Goku, chegou à Terra como vilão e tornou-se um dos pilares dos Z Warriors. Alcançou o Ultra Ego na saga do Granolah.",
+      "raca": "Saiyajin",
+      "planeta": "Planeta Vegeta",
+      "saga": "Dragon Ball Z",
+      "kiBase": "2.800.000",
+      "kiMax": "8.500.000.000",
+      "afiliacao": "Z Warriors",
+      "poder": 930,
+      "velocidade": 910,
+      "resistencia": 870,
+      "tecnica": 900,
+      "tecnicas": [
+        {
+          "nome": "Resplendor Final",
+          "japones": "Final Flash",
+          "categoria": "Ofensiva"
+        },
+        {
+          "nome": "Canhão Galick",
+          "japones": "Galick Ho",
+          "categoria": "Ofensiva"
+        },
+        {
+          "nome": "Big Bang Attack (Ofensiva)",
+          "japones": "",
+          "categoria": "Especial"
+        },
+        {
+          "nome": "Explosão Final de Vegeta (Sacrifício)",
+          "japones": "",
+          "categoria": "Especial"
+        },
+        {
+          "nome": "Hakai (Divina — aprendida de Bills)",
+          "japones": "",
+          "categoria": "Especial"
+        }
+      ],
+      "tags": []
+    }
+  ]
+}

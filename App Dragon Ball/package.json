@@ -1,0 +1,18 @@
+{
+  "name": "compendio-dragon-ball-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicativos desktop Tauri v2 (Compêndio Dragon Ball + Editor Modo Desenvolvedor)",
+  "scripts": {
+    "sync": "node scripts/sync-web-assets.mjs",
+    "dev:compendio": "npm run sync && npm --prefix apps/compendio run tauri:dev",
+    "dev:editor": "npm run sync && npm --prefix apps/editor run tauri:dev",
+    "build:compendio": "npm run sync && npm --prefix apps/compendio run tauri:build",
+    "build:editor": "npm run sync && npm --prefix apps/editor run tauri:build",
+    "build:all": "npm run build:compendio && npm run build:editor",
+    "keys:generate": "node scripts/generate-keys.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

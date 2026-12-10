@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Wireframes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; font-family: 'Inter', sans-serif; color: #ccc; }
+
+  /* Wireframe sketch aesthetic */
+  .wf-bg        { background: #161616; }
+  .wf-surface   { background: #1e1e1e; }
+  .wf-deep      { background: #0f0f0f; }
+  .wf-border    { border: 1.5px solid #333; }
+  .wf-accent    { border-color: #F85B1A; }
+  .wf-label     { font-family: 'Space Mono', monospace; font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.08em; }
+  .wf-title     { font-family: 'Bebas Neue', sans-serif; color: #ddd; }
+  .wf-orange    { color: #F85B1A; }
+  .wf-yellow    { color: #F3E32C; }
+  .wf-pill      { display: inline-block; font-family: 'Space Mono', monospace; font-size: 9px; padding: 2px 7px; border-radius: 2px; border: 1px solid #444; color: #888; }
+  .wf-pill.orange { border-color: #F85B1A55; color: #F85B1A; }
+  .wf-pill.yellow { border-color: #F3E32C55; color: #F3E32C; }
+  .hatched      { background-image: repeating-linear-gradient(45deg, #222 0px, #222 1px, transparent 1px, transparent 8px); }
+
+  /* Annotation arrows */
+  .anno         { font-family: 'Space Mono', monospace; font-size: 9px; color: #F85B1A88; display: flex; align-items: center; gap: 4px; }
+  .anno::before { content: '→'; color: #F85B1A; }
+
+  /* Section labels floating */
+  .sec-tag {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    background: #F85B1A22; color: #F85B1A; border: 1px solid #F85B1A44;
+    padding: 2px 6px; border-radius: 2px; display: inline-block;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+
+  /* Ki bar */
+  .ki-bar-track { background: #1a1a1a; border: 1px solid #333; border-radius: 2px; height: 6px; overflow: hidden; }
+  .ki-bar-fill  { height: 100%; background: #F3E32C; border-radius: 2px; transition: width 1.2s ease-out; }
+</style>
+</head>
+<body>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ─── SHARED WIREFRAME PRIMITIVES ─────────────────────────────────── */
+
+const Box = ({ w, h, label, color = '#333', dashed, style, children }) => (
+  <div style={{
+    width: w, minHeight: h,
+    border: `1.5px ${dashed ? 'dashed' : 'solid'} ${color}`,
+    borderRadius: 3,
+    display: 'flex', flexDirection: 'column',
+    alignItems: children ? undefined : 'center',
+    justifyContent: children ? undefined : 'center',
+    padding: children ? 0 : 8,
+    position: 'relative',
+    ...style
+  }}>
+    {!children && label && <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#666', textTransform: 'uppercase', textAlign: 'center' }}>{label}</span>}
+    {children}
+  </div>
+);
+
+const Label = ({ children, style }) => (
+  <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#777', textTransform: 'uppercase', letterSpacing: '0.08em', ...style }}>
+    {children}
+  </span>
+);
+
+const SectionTag = ({ children }) => (
+  <span style={{
+    fontFamily: "'Space Mono', monospace", fontSize: 9,
+    background: '#F85B1A18', color: '#F85B1A', border: '1px solid #F85B1A33',
+    padding: '2px 6px', borderRadius: 2, display: 'inline-block',
+    textTransform: 'uppercase', letterSpacing: '0.1em'
+  }}>{children}</span>
+);
+
+const Annotation = ({ children }) => (
+  <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#F85B1A99', display: 'flex', alignItems: 'flex-start', gap: 4, marginTop: 4 }}>
+    <span style={{ color: '#F85B1A', flexShrink: 0 }}>→</span>
+    <span>{children}</span>
+  </div>
+);
+
+const WFText = ({ h = 8, w = '100%', style }) => (
+  <div style={{ height: h, background: '#2a2a2a', borderRadius: 2, width: w, ...style }} />
+);
+
+const Divider = () => (
+  <div style={{ height: 1, background: '#2a2a2a', margin: '12px 0' }} />
+);
+
+const KiBar = ({ pct, animated }) => {
+  const [width, setWidth] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setTimeout(() => setWidth(pct), 200); obs.disconnect(); }
+    }, { threshold: 0.5 });
+    if (ref.current) obs.observe(ref.current);
+    return () => obs.disconnect();
+  }, [pct]);
+  return (
+    <div ref={ref} style={{ background: '#1a1a1a', border: '1px solid #333', borderRadius: 2, height: 6, overflow: 'hidden' }}>
+      <div style={{ height: '100%', background: '#F3E32C', borderRadius: 2, width: `${width}%`, transition: 'width 1.2s cubic-bezier(0.22,1,0.36,1)' }} />
+    </div>
+  );
+};
+
+/* ─── NAVBAR WIREFRAME ─────────────────────────────────────────────── */
+const NavbarWF = ({ variant = 'fixed' }) => (
+  <div style={{
+    background: '#0f0f0f', borderBottom: '1.5px solid #2a2a2a',
+    padding: '0 24px', height: 44,
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+    width: '100%'
+  }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ width: 22, height: 22, border: '1.5px solid #F85B1A', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontFamily: "'Bebas Neue'", fontSize: 11, color: '#F85B1A' }}>Z</span>
+      </div>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 16, color: '#ddd', letterSpacing: 2 }}>COMPÊNDIO Z</span>
+    </div>
+    <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+      {['Personagens', 'Transformações', 'Planetas', 'Técnicas', 'Comparador'].map(l => (
+        <span key={l} style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#666', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{l}</span>
+      ))}
+      <div style={{ width: 24, height: 24, border: '1.5px solid #333', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontSize: 10, color: '#555' }}>⌕</span>
+      </div>
+    </div>
+  </div>
+);
+
+/* ─── HERO VARIATION A: Centralizado puro ──────────────────────────── */
+const HeroA = ({ width }) => (
+  <div style={{ background: '#121212', padding: '40px 24px 32px', position: 'relative', overflow: 'hidden' }}>
+    {/* Radial glow hint */}
+    <div style={{ position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', width: 300, height: 300, background: 'radial-gradient(circle, #F85B1A07 0%, transparent 70%)', pointerEvents: 'none' }} />
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, position: 'relative' }}>
+      <SectionTag>Hero — Variante A: Centralizado</SectionTag>
+      <div style={{ height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontFamily: "'Bebas Neue'", fontSize: width > 500 ? 36 : 26, color: '#eee', letterSpacing: 3, textAlign: 'center', lineHeight: 1 }}>
+          O UNIVERSO DRAGON BALL, DECODIFICADO.
+        </span>
+      </div>
+      <WFText h={10} w={width > 500 ? 360 : '90%'} />
+      <WFText h={8} w={width > 500 ? 280 : '70%'} />
+      {/* Search bar */}
+      <div style={{
+        width: width > 500 ? 480 : '100%', border: '1.5px solid #F85B1A',
+        borderRadius: 3, padding: '10px 14px',
+        background: '#1a1a1a', display: 'flex', alignItems: 'center', gap: 8
+      }}>
+        <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: '#555', flex: 1 }}>Buscar personagem, técnica ou planeta…</span>
+        <div style={{ width: 14, height: 14, border: '1.5px solid #555', borderRadius: '50%' }} />
+      </div>
+      <Annotation>borda #F85B1A | autofocus ao carregar | 80% da largura</Annotation>
+      {/* CTAs */}
+      <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ background: '#F85B1A', padding: '8px 20px', borderRadius: 3 }}>
+          <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#121212', textTransform: 'uppercase', fontWeight: 700 }}>Pesquisar Personagem</span>
+        </div>
+        <div style={{ border: '1.5px solid #777', padding: '8px 20px', borderRadius: 3 }}>
+          <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#999', textTransform: 'uppercase' }}>Explorar Planetas</span>
+        </div>
+      </div>
+      <Annotation>CTA filled #F85B1A | CTA outline cinza | lado a lado</Annotation>
+    </div>
+  </div>
+);
+
+/* ─── HERO VARIATION B: Assimétrico (busca à esq, personagem à dir) ── */
+const HeroB = ({ width }) => {
+  const narrow = width < 500;
+  return (
+    <div style={{ background: '#121212', padding: '28px 24px', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: 'repeating-linear-gradient(90deg, #F85B1A04 0px, #F85B1A04 1px, transparent 1px, transparent 40px)', pointerEvents: 'none' }} />
+      <SectionTag>Hero — Variante B: Assimétrico</SectionTag>
+      <div style={{ display: 'flex', gap: 20, marginTop: 16, flexDirection: narrow ? 'column' : 'row' }}>
+        {/* Left */}
+        <div style={{ flex: narrow ? undefined : 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <span style={{ fontFamily: "'Bebas Neue'", fontSize: narrow ? 24 : 30, color: '#eee', letterSpacing: 2, lineHeight: 1.05 }}>
+            O UNIVERSO DRAGON BALL, DECODIFICADO.
+          </span>
+          <WFText h={8} w="90%" />
+          <WFText h={8} w="70%" />
+          <div style={{
+            border: '1.5px solid #F85B1A', borderRadius: 3, padding: '9px 12px',
+            background: '#1a1a1a', display: 'flex', alignItems: 'center', gap: 8
+          }}>
+            <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#555', flex: 1 }}>Buscar…</span>
+            <span style={{ fontSize: 12, color: '#F85B1A' }}>⌕</span>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ background: '#F85B1A', padding: '7px 14px', borderRadius: 3 }}>
+              <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#121212', textTransform: 'uppercase', fontWeight: 700 }}>Pesquisar</span>
+            </div>
+            <div style={{ border: '1.5px solid #777', padding: '7px 14px', borderRadius: 3 }}>
+              <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#999', textTransform: 'uppercase' }}>Planetas</span>
+            </div>
+          </div>
+        </div>
+        {/* Right — silhouette placeholder */}
+        {!narrow && (
+          <div style={{ width: 160, position: 'relative' }}>
+            <div style={{
+              width: '100%', height: 160,
+              background: '#1a1a1a',
+              border: '1.5px dashed #333',
+              borderRadius: 3,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexDirection: 'column', gap: 4
+            }}>
+              <span style={{ fontSize: 24, color: '#2a2a2a' }}>☯</span>
+              <Label>silhueta personagem</Label>
+            </div>
+            <Annotation>opcional: silhueta SVG do Goku</Annotation>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ─── HERO VARIATION C: Busca como comando (terminal aesthetic) ──── */
+const HeroC = ({ width }) => (
+  <div style={{ background: '#0d0d0d', padding: '28px 24px', fontFamily: "'Space Mono', monospace" }}>
+    <SectionTag>Hero — Variante C: Terminal / Command Palette</SectionTag>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 20 }}>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: width > 500 ? 32 : 22, color: '#eee', letterSpacing: 3, textAlign: 'center' }}>
+        COMPÊNDIO Z
+      </span>
+      <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#F85B1A', letterSpacing: 4 }}>O UNIVERSO DECODIFICADO</span>
+      {/* Command palette */}
+      <div style={{
+        width: width > 500 ? 500 : '100%',
+        background: '#151515', border: '1.5px solid #F85B1A',
+        borderRadius: 4, overflow: 'hidden', marginTop: 8
+      }}>
+        <div style={{ padding: '10px 14px', borderBottom: '1px solid #222', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ color: '#F85B1A', fontSize: 12 }}>⌕</span>
+          <span style={{ fontSize: 10, color: '#555' }}>Buscar personagem, técnica ou planeta…</span>
+          <span style={{ marginLeft: 'auto', fontSize: 8, color: '#333', border: '1px solid #333', padding: '1px 5px', borderRadius: 2 }}>⏎</span>
+        </div>
+        {/* Suggested results */}
+        {[
+          { name: 'Son Goku', tag: 'Saiyajin', hot: true },
+          { name: 'Vegeta', tag: 'Saiyajin', hot: false },
+          { name: 'Kamehameha', tag: 'Técnica', hot: false },
+        ].map((r, i) => (
+          <div key={i} style={{ padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid #1a1a1a', background: i === 0 ? '#1a1a1a' : 'transparent' }}>
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: r.hot ? '#F85B1A' : '#2a2a2a' }} />
+            <span style={{ fontSize: 10, color: '#ccc', flex: 1 }}>{r.name}</span>
+            <span style={{ fontSize: 8, color: '#555', border: '1px solid #2a2a2a', padding: '1px 5px', borderRadius: 2 }}>{r.tag}</span>
+          </div>
+        ))}
+        <div style={{ padding: '6px 14px', display: 'flex', gap: 12 }}>
+          <span style={{ fontSize: 8, color: '#444' }}>↑↓ navegar</span>
+          <span style={{ fontSize: 8, color: '#444' }}>⏎ abrir</span>
+          <span style={{ fontSize: 8, color: '#444' }}>esc fechar</span>
+        </div>
+      </div>
+      <Annotation>easter egg: ↑↑↓↓←→←→BA ativa modo "Super Saiyajin" (tema dourado)</Annotation>
+    </div>
+  </div>
+);
+
+/* ─── NAVBAR VARIANT: Scroll-triggered ─────────────────────────────── */
+const NavbarScrollTriggered = () => (
+  <div style={{ background: '#0a0a0a', borderBottom: '1px dashed #333', padding: '6px 24px', display: 'flex', alignItems: 'center', gap: 12 }}>
+    <SectionTag>Header — Scroll-triggered (aparece após 80px)</SectionTag>
+    <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12 }}>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 13, color: '#F85B1A', letterSpacing: 2 }}>Z</span>
+      {['Personagens', 'Planetas', 'Comparador'].map(l => (
+        <span key={l} style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#666', textTransform: 'uppercase' }}>{l}</span>
+      ))}
+      <div style={{ width: 18, height: 18, border: '1px solid #333', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontSize: 9, color: '#555' }}>⌕</span>
+      </div>
+    </div>
+  </div>
+);
+
+/* ─── SECTION 2: Mais Buscados ─────────────────────────────────────── */
+const CharacterCard = ({ name, race, planet, kiBase, kiPct, width }) => (
+  <div style={{
+    background: '#1e1e1e',
+    border: '1.5px solid #F85B1A25',
+    borderLeft: '3px solid #F85B1A',
+    borderRadius: 3, padding: 14,
+    flex: '1 1 160px', minWidth: 120,
+    transition: 'border-color 200ms',
+    cursor: 'pointer'
+  }}
+    onMouseEnter={e => e.currentTarget.style.borderColor = '#F85B1A'}
+    onMouseLeave={e => e.currentTarget.style.borderColor = '#F85B1A25'}
+  >
+    <span style={{ fontFamily: "'Bebas Neue'", fontSize: 18, color: '#eee', letterSpacing: 1.5, display: 'block', marginBottom: 8 }}>{name}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {[['Raça', race], ['Planeta', planet], ['Ki Base', kiBase]].map(([k, v]) => (
+        <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#555', textTransform: 'uppercase' }}>{k}</span>
+          <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#aaa' }}>{v}</span>
+        </div>
+      ))}
+    </div>
+    <div style={{ marginTop: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+        <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 7, color: '#555' }}>KI (log scale)</span>
+        <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 7, color: '#F3E32C88' }}>{kiPct}%</span>
+      </div>
+      <KiBar pct={kiPct} />
+    </div>
+  </div>
+);
+
+const MaisBuscados = ({ width }) => (
+  <div style={{ background: '#161616', padding: '28px 24px' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 26, color: '#eee', letterSpacing: 2 }}>Mais Buscados Esta Semana</span>
+      <SectionTag>Seção 2</SectionTag>
+    </div>
+    <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#555', display: 'block', marginBottom: 16 }}>Dados em tempo real via The Dragon Ball API</span>
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <CharacterCard name="GOKU" race="Saiyajin" planet="Terra" kiBase="3.000.000" kiPct={95} width={width} />
+      <CharacterCard name="VEGETA" race="Saiyajin" planet="Vegeta" kiBase="2.800.000" kiPct={89} width={width} />
+      <CharacterCard name="GOHAN" race="Meio-Saiyajin" planet="Terra" kiBase="1.200.000" kiPct={71} width={width} />
+      <CharacterCard name="PICCOLO" race="Namekusei-jin" planet="Terra" kiBase="800.000" kiPct={58} width={width} />
+    </div>
+    <Annotation>grid 4×1 desktop | 2×2 mobile | hover: borda #F85B1A 100%, 200ms</Annotation>
+    <Annotation>barra de Ki usa escala logarítmica — valores absurdos viram % comparativos</Annotation>
+  </div>
+);
+
+/* ─── SECTION 3: Explorar por Categoria — Variante A (2×2) ─────────── */
+const CatBlock = ({ icon, title, desc, hover }) => {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      style={{
+        background: '#1a1a1a', border: '1.5px solid #2a2a2a',
+        borderRadius: 4, padding: 20, flex: '1 1 180px', minWidth: 160,
+        cursor: 'pointer', transition: 'all 200ms',
+        boxShadow: hov ? '0 0 18px #F85B1A22' : 'none',
+        transform: hov ? 'scale(1.02)' : 'scale(1)'
+      }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+    >
+      <div style={{ fontSize: 20, color: '#F85B1A', marginBottom: 10 }}>{icon}</div>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 18, color: '#ddd', letterSpacing: 1.5, display: 'block', marginBottom: 6 }}>{title}</span>
+      <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: '#666', lineHeight: 1.5 }}>{desc}</span>
+    </div>
+  );
+};
+
+const ExplorarCategoria = ({ width }) => (
+  <div style={{ background: '#121212', padding: '28px 24px' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 26, color: '#eee', letterSpacing: 2 }}>Explorar por Categoria</span>
+      <SectionTag>Seção 3</SectionTag>
+    </div>
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
+      <CatBlock icon="◈" title="Personagens" desc="De Goku a Jiren, ficha técnica completa." />
+      <CatBlock icon="◬" title="Transformações" desc="Cada forma, multiplicador e condição de ativação." />
+      <CatBlock icon="⬡" title="Planetas" desc="Namek, Vegeta, Terra — história e habitantes." />
+      <CatBlock icon="◎" title="Técnicas" desc="Kamehameha, Hakai, Final Flash — origem e usuários." />
+    </div>
+    <Annotation>grid 2×2 desktop | 1 coluna mobile | hover: glow #F85B1A + scale 1.02</Annotation>
+    <Annotation>ícones geométricos simples — sem imagens, sem SVG complexo</Annotation>
+  </div>
+);
+
+/* ─── SECTION 3 VARIANT B: Horizontal scrollable tabs ──────────────── */
+const ExplorarCategoriaB = ({ width }) => (
+  <div style={{ background: '#121212', padding: '28px 24px' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 16 }}>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 26, color: '#eee', letterSpacing: 2 }}>Explorar por Categoria</span>
+      <SectionTag>Seção 3 — Variante B: Tab Strip</SectionTag>
+    </div>
+    {/* Tab strip */}
+    <div style={{ display: 'flex', gap: 0, borderBottom: '1.5px solid #2a2a2a', marginBottom: 16, overflowX: 'auto' }}>
+      {[['◈ Personagens', true], ['◬ Transformações', false], ['⬡ Planetas', false], ['◎ Técnicas', false]].map(([l, active]) => (
+        <div key={l} style={{
+          padding: '8px 16px', borderBottom: `2px solid ${active ? '#F85B1A' : 'transparent'}`,
+          fontFamily: "'Space Mono', monospace", fontSize: 9, color: active ? '#F85B1A' : '#555',
+          textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap'
+        }}>{l}</div>
+      ))}
+    </div>
+    {/* Content pane */}
+    <div style={{ background: '#1a1a1a', border: '1.5px solid #2a2a2a', borderRadius: 3, padding: 16, minHeight: 80 }}>
+      <WFText h={10} w="40%" style={{ marginBottom: 8 }} />
+      <WFText h={7} w="70%" style={{ marginBottom: 5 }} />
+      <WFText h={7} w="55%" />
+    </div>
+    <Annotation>variante com tabs: menos clutter, mais foco por categoria</Annotation>
+  </div>
+);
+
+/* ─── SECTION 4: Comparador — Layout VS Central ─────────────────────── */
+const FighterCard = ({ name, form, kiPct }) => (
+  <div style={{
+    background: '#1a1a1a', border: '1.5px solid #2a2a2a', borderRadius: 3,
+    padding: 16, flex: 1, minWidth: 120
+  }}>
+    <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#555', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Guerreiro</span>
+    <span style={{ fontFamily: "'Bebas Neue'", fontSize: 20, color: '#eee', letterSpacing: 1.5, display: 'block', marginBottom: 2 }}>{name}</span>
+    <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#F85B1A', display: 'block', marginBottom: 10 }}>{form}</span>
+    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3, alignItems: 'center' }}>
+      <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 7, color: '#555' }}>KI POWER</span>
+      <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#F3E32C' }}>{kiPct}%</span>
+    </div>
+    <KiBar pct={kiPct} />
+    {/* Stats skeleton */}
+    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {[['Raça', ''], ['Saga', ''], ['Multiplicador', '']].map(([k]) => (
+        <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 7, color: '#444' }}>{k}</span>
+          <WFText h={7} w={60} />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const Comparador = ({ width }) => {
+  const narrow = width < 480;
+  return (
+    <div style={{ background: '#0f0f0f', padding: '32px 24px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
+        <span style={{ fontFamily: "'Bebas Neue'", fontSize: 26, color: '#eee', letterSpacing: 2 }}>Comparador de Poder</span>
+        <SectionTag>Seção 4</SectionTag>
+      </div>
+      <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: '#666', display: 'block', marginBottom: 20 }}>
+        Coloque dois guerreiros frente a frente. A matemática decide.
+      </span>
+
+      {/* Fighter cards + VS */}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexDirection: narrow ? 'column' : 'row', marginBottom: 16 }}>
+        <FighterCard name="GOKU" form="Super Saiyajin 3" kiPct={88} />
+
+        {/* VS badge */}
+        <div style={{
+          width: narrow ? 48 : 36, height: narrow ? 28 : 48,
+          background: '#1a1a1a', border: '1.5px solid #F85B1A44',
+          borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0
+        }}>
+          <span style={{ fontFamily: "'Bebas Neue'", fontSize: 14, color: '#F85B1A', letterSpacing: 2 }}>VS</span>
+        </div>
+
+        <FighterCard name="MAJIN BOO" form="Boo Gordo" kiPct={72} />
+      </div>
+
+      {/* CTA */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div style={{
+          border: '1.5px solid #F85B1A', borderRadius: 3,
+          padding: '8px 20px', cursor: 'pointer',
+          display: 'inline-flex', alignItems: 'center', gap: 6
+        }}>
+          <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: '#F85B1A', textTransform: 'uppercase' }}>Abrir Comparador</span>
+          <span style={{ color: '#F85B1A', fontSize: 10 }}>→</span>
+        </div>
+        <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#555' }}>→ leva para /comparador</span>
+      </div>
+      <Annotation>barras de Ki animam ao entrar no viewport (ease-out 600ms)</Annotation>
+      <Annotation>dados mockados; CTA leva para página separada, preserva conversão do Hero</Annotation>
+    </div>
+  );
+};
+
+/* ─── SECTION 5: Autoridade ─────────────────────────────────────────── */
+const AutoridadeColuna = ({ icon, title, desc }) => (
+  <div style={{ flex: 1, minWidth: 140 }}>
+    <div style={{ fontSize: 18, color: '#F85B1A', marginBottom: 8 }}>{icon}</div>
+    <span style={{ fontFamily: "'Bebas Neue'", fontSize: 14, color: '#ddd', letterSpacing: 1, display: 'block', marginBottom: 5 }}>{title}</span>
+    <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: '#666', lineHeight: 1.5 }}>{desc}</span>
+  </div>
+);
+
+const Autoridade = () => (
+  <div style={{ background: '#0e0e0e', padding: '28px 24px', borderTop: '1px solid #1e1e1e' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 20 }}>
+      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 22, color: '#eee', letterSpacing: 2 }}>De Onde Vêm Esses Dados?</span>
+      <SectionTag>Seção 5</SectionTag>
+    </div>
+    <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+      <AutoridadeColuna icon="⬡" title="The Dragon Ball API" desc="Integração em tempo real com a base de dados comunitária mais completa do universo." />
+      <AutoridadeColuna icon="◫" title="Databooks Oficiais" desc="Daizenshuu e Super Exciting Guide — fontes que a própria Toei reconhece." />
+      <AutoridadeColuna icon="◈" title="Canon Separado" desc="Dragon Ball Super, GT e filmes identificados claramente em cada ficha." />
+    </div>
+  </div>
+);
+
+/* ─── FOOTER ─────────────────────────────────────────────────────────── */
+const FooterWF = () => (
+  <div style={{ background: '#0a0a0a', padding: '20px 24px', borderTop: '1px solid #1a1a1a' }}>
+    <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+      <div>
+        <span style={{ fontFamily: "'Bebas Neue'", fontSize: 14, color: '#555', letterSpacing: 2 }}>COMPÊNDIO Z</span>
+        <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#444', display: 'block', marginTop: 3 }}>O universo Dragon Ball, decodificado.</span>
+      </div>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        {['Personagens', 'Transformações', 'Planetas', 'Técnicas', 'Comparador', 'API'].map(l => (
+          <span key={l} style={{ fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#444', textTransform: 'uppercase' }}>{l}</span>
+        ))}
+      </div>
+      <div style={{ maxWidth: 220 }}>
+        <WFText h={6} w="100%" style={{ marginBottom: 4 }} />
+        <WFText h={6} w="80%" />
+        <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 7, color: '#333', display: 'block', marginTop: 5 }}>Dragon Ball © Akira Toriyama, Toei Animation, Shueisha</span>
+      </div>
+    </div>
+    <div style={{ marginTop: 12, borderTop: '1px solid #1a1a1a', paddingTop: 8 }}>
+      <SectionTag>Seção 6 — Rodapé</SectionTag>
+    </div>
+  </div>
+);
+
+/* ─── FULL PAGE WIREFRAME ─────────────────────────────────────────────── */
+const FullPage = ({ width, heroVariant, catVariant, showNav, navStyle }) => (
+  <div style={{ width, background: '#121212', border: '1px solid #2a2a2a', borderRadius: 4, overflow: 'hidden' }}>
+    {/* Navbar */}
+    {showNav && (navStyle === 'fixed' ? <NavbarWF /> : <NavbarScrollTriggered />)}
+
+    {/* Hero */}
+    {heroVariant === 'A' && <HeroA width={width} />}
+    {heroVariant === 'B' && <HeroB width={width} />}
+    {heroVariant === 'C' && <HeroC width={width} />}
+
+    <MaisBuscados width={width} />
+
+    {/* Categoria */}
+    {catVariant === 'grid' ? <ExplorarCategoria width={width} /> : <ExplorarCategoriaB width={width} />}
+
+    <Comparador width={width} />
+    <Autoridade />
+    <FooterWF />
+  </div>
+);
+
+/* ─── MAIN APP ───────────────────────────────────────────────────────── */
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "heroVariant": "B",
+  "catVariant": "tabs",
+  "showNav": true,
+  "navStyle": "fixed"
+}/*EDITMODE-END*/;
+
+const App = () => {
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  // Easter egg: Konami code → flash yellow
+  const [superMode, setSuperMode] = useState(false);
+  const konamiSeq = useRef([]);
+  const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  useEffect(() => {
+    const handler = (e) => {
+      konamiSeq.current = [...konamiSeq.current, e.key].slice(-10);
+      if (konamiSeq.current.join(',') === KONAMI.join(',')) {
+        setSuperMode(true);
+        setTimeout(() => setSuperMode(false), 3000);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  return (
+    <>
+      {superMode && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: '#F3E32C08', pointerEvents: 'none', zIndex: 9999,
+          border: '3px solid #F3E32C', borderRadius: 0,
+          animation: 'none'
+        }}>
+          <div style={{
+            position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
+            fontFamily: "'Bebas Neue'", fontSize: 48, color: '#F3E32C',
+            letterSpacing: 8, textShadow: '0 0 40px #F3E32C',
+            pointerEvents: 'none'
+          }}>
+            SUPER SAIYAJIN ★
+          </div>
+        </div>
+      )}
+
+      <DesignCanvas>
+        {/* ── ROW 1: Hero variations ── */}
+        <DCSection id="s-hero" title="Hero — 3 Variações">
+          <DCArtboard id="hero-a" label="A: Centralizado" width={700} height={280}>
+            <div>
+              <NavbarWF />
+              <HeroA width={700} />
+            </div>
+          </DCArtboard>
+          <DCArtboard id="hero-b" label="B: Assimétrico" width={700} height={260}>
+            <div>
+              <NavbarWF />
+              <HeroB width={700} />
+            </div>
+          </DCArtboard>
+          <DCArtboard id="hero-c" label="C: Terminal / Command Palette" width={700} height={260}>
+            <div>
+              <NavbarWF />
+              <HeroC width={700} />
+            </div>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── ROW 2: Header/Navbar ── */}
+        <DCSection id="s-nav" title="Header Global — 2 Variações">
+          <DCArtboard id="nav-fixed" label="Navbar Fixa (sempre visível)" width={700} height={80}>
+            <div style={{ padding: '16px 0' }}>
+              <NavbarWF />
+              <div style={{ padding: '8px 24px' }}>
+                <Annotation>sticky top:0 | blur backdrop | desaparece em mobile → hamburger</Annotation>
+              </div>
+            </div>
+          </DCArtboard>
+          <DCArtboard id="nav-scroll" label="Scroll-Triggered (aparece após 80px)" width={700} height={80}>
+            <div style={{ padding: '16px 0' }}>
+              <NavbarScrollTriggered />
+              <div style={{ padding: '8px 24px' }}>
+                <Annotation>opacity 0→1 + translateY(-8px→0) em 300ms | Hero mais limpo</Annotation>
+              </div>
+            </div>
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── ROW 3: Explorar por Categoria ── */}
+        <DCSection id="s-cat" title="Explorar por Categoria — 2 Variações">
+          <DCArtboard id="cat-grid" label="A: Grid 2×2 (conforme brief)" width={700} height={320}>
+            <ExplorarCategoria width={700} />
+          </DCArtboard>
+          <DCArtboard id="cat-tabs" label="B: Tab Strip (mais compacto)" width={700} height={260}>
+            <ExplorarCategoriaB width={700} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── ROW 4: Comparador ── */}
+        <DCSection id="s-comp" title="Comparador de Poder — Layout VS Central">
+          <DCArtboard id="comp-desktop" label="Desktop" width={700} height={360}>
+            <Comparador width={700} />
+          </DCArtboard>
+          <DCArtboard id="comp-mobile" label="Mobile (375px)" width={375} height={500}>
+            <Comparador width={375} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── ROW 5: Full page mockup desktop + mobile ── */}
+        <DCSection id="s-full" title="Página Completa — Desktop + Mobile">
+          <DCArtboard id="full-desktop" label="Desktop (720px) — use tweaks" width={720} height={1600}>
+            <FullPage
+              width={720}
+              heroVariant={tweaks.heroVariant}
+              catVariant={tweaks.catVariant}
+              showNav={tweaks.showNav}
+              navStyle={tweaks.navStyle}
+            />
+          </DCArtboard>
+          <DCArtboard id="full-mobile" label="Mobile (375px)" width={375} height={1800}>
+            <FullPage
+              width={375}
+              heroVariant={tweaks.heroVariant}
+              catVariant={tweaks.catVariant}
+              showNav={tweaks.showNav}
+              navStyle={tweaks.navStyle}
+            />
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+
+      <TweaksPanel>
+        <TweakSection label="Hero" />
+        <TweakRadio label="Variante" value={tweaks.heroVariant}
+          options={['A: Central','B: Assim.','C: Terminal']}
+          onChange={(v) => {
+            const map = {'A: Central':'A','B: Assim.':'B','C: Terminal':'C'};
+            setTweak('heroVariant', map[v] || 'A');
+          }} />
+        <TweakSection label="Categoria" />
+        <TweakRadio label="Layout" value={tweaks.catVariant === 'grid' ? 'Grid 2×2' : 'Tab Strip'}
+          options={['Grid 2×2','Tab Strip']}
+          onChange={(v) => setTweak('catVariant', v === 'Grid 2×2' ? 'grid' : 'tabs')} />
+        <TweakSection label="Navbar" />
+        <TweakToggle label="Mostrar navbar" value={tweaks.showNav}
+          onChange={(v) => setTweak('showNav', v)} />
+        <TweakRadio label="Tipo" value={tweaks.navStyle === 'fixed' ? 'Fixa' : 'Scroll'}
+          options={['Fixa','Scroll']}
+          onChange={(v) => setTweak('navStyle', v === 'Fixa' ? 'fixed' : 'scroll')} />
+      </TweaksPanel>
+
+      <div style={{
+        position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)',
+        fontFamily: "'Space Mono', monospace", fontSize: 8, color: '#444',
+        background: '#0a0a0a', padding: '4px 10px', borderRadius: 2, border: '1px solid #1e1e1e',
+        pointerEvents: 'none', zIndex: 100
+      }}>
+        easter egg: ↑↑↓↓←→←→BA → modo Super Saiyajin
+      </div>
+    </>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+<div id="root"></div>
+</body>
+</html>

@@ -1,0 +1,202 @@
+/* shared.css — Compêndio Z design system */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --orange: #F85B1A;
+  --yellow: #F3E32C;
+  --bg: #121212;
+  --surface: #1E1E1E;
+  --surface2: #1A1A1A;
+  --deep: #0F0F0F;
+  --deeper: #0A0A0A;
+  --text: #E0E0E0;
+  --muted: #888;
+  --border: #2a2a2a;
+  --border2: #222;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  padding-top: 52px;
+}
+
+/* ── NAVBAR ─── */
+#navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10,10,10,0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid #1e1e1e;
+  height: 52px;
+  display: flex; align-items: center;
+  padding: 0 32px;
+  justify-content: space-between;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none;
+}
+.nav-logo-badge {
+  width: 26px; height: 26px;
+  border: 1.5px solid var(--orange);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-logo-badge span { font-family: 'Bebas Neue', sans-serif; font-size: 14px; color: var(--orange); line-height: 1; }
+.nav-logo-text { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--text); letter-spacing: 2px; }
+.nav-links { display: flex; align-items: center; gap: 24px; }
+.nav-links a {
+  font-size: 12px; color: var(--muted);
+  text-decoration: none; letter-spacing: 0.04em;
+  transition: color 0.15s;
+}
+.nav-links a:hover, .nav-links a.active { color: var(--orange); }
+.nav-search-btn {
+  width: 28px; height: 28px;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: transparent; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 14px;
+  transition: border-color 0.15s, color 0.15s;
+}
+.nav-search-btn:hover { border-color: var(--orange); color: var(--orange); }
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  #navbar { padding: 0 16px; }
+}
+
+/* ── SECTION TITLES ─── */
+.section-label {
+  font-size: 10px; font-weight: 600; color: var(--orange);
+  letter-spacing: 0.12em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+}
+.section-label::before { content: ''; width: 16px; height: 1px; background: var(--orange); }
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(28px, 4vw, 44px);
+  color: #fff; letter-spacing: 2px;
+}
+
+/* ── KI BAR ─── */
+.ki-track { height: 4px; background: #1a1a1a; border-radius: 2px; overflow: hidden; }
+.ki-fill { height: 100%; background: var(--yellow); border-radius: 2px; width: 0; transition: width 1.2s cubic-bezier(0.22,1,0.36,1); }
+
+/* ── BADGE ─── */
+.badge {
+  display: inline-block; font-size: 9px; padding: 2px 8px;
+  border-radius: 2px; text-transform: uppercase; letter-spacing: 0.06em;
+  font-family: 'Inter', sans-serif; font-weight: 600;
+}
+.badge-canon { background: rgba(248,91,26,0.12); color: var(--orange); }
+.badge-noncanon { background: rgba(255,255,255,0.05); color: #666; border: 1px solid #2a2a2a; }
+.badge-dead { background: rgba(255,50,50,0.1); color: #e05555; }
+.badge-alive { background: rgba(50,200,100,0.1); color: #4caf82; }
+
+/* ── STAT BAR ─── */
+.stat-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; width: 90px; flex-shrink: 0; font-family: 'Inter', monospace; }
+.stat-track { flex: 1; height: 3px; background: #1e1e1e; border-radius: 2px; overflow: hidden; }
+.stat-fill { height: 100%; background: var(--orange); border-radius: 2px; width: 0; transition: width 1s cubic-bezier(0.22,1,0.36,1); }
+.stat-val { font-size: 10px; color: var(--muted); width: 28px; text-align: right; font-family: 'Inter', monospace; }
+
+/* ── CARD ─── */
+.card {
+  background: var(--surface);
+  border: 1.5px solid rgba(248,91,26,0.15);
+  border-left: 3px solid var(--orange);
+  border-radius: 4px; padding: 18px 16px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.card:hover {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 1px rgba(248,91,26,0.1), 0 8px 24px rgba(0,0,0,0.3);
+  transform: translateY(-2px);
+}
+
+/* ── FADE IN ─── */
+.fade-section { opacity: 0; transform: translateY(20px); transition: opacity 0.4s ease, transform 0.4s ease; }
+.fade-section.visible { opacity: 1; transform: translateY(0); }
+
+/* ── BUTTONS ─── */
+.btn-primary {
+  background: var(--orange); color: #121212;
+  border: none; border-radius: 3px; padding: 10px 24px;
+  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-outline {
+  background: transparent; color: var(--orange);
+  border: 1.5px solid var(--orange); border-radius: 3px; padding: 10px 24px;
+  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+  transition: background 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-outline:hover { background: rgba(248,91,26,0.08); }
+.btn-ghost {
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 3px; padding: 8px 16px;
+  font-family: 'Inter', sans-serif; font-size: 11px;
+  cursor: pointer; transition: border-color 0.15s, color 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-ghost:hover { border-color: #555; color: var(--text); }
+
+/* ── INPUT ─── */
+.input-field {
+  background: #1a1a1a; border: 1.5px solid var(--border);
+  border-radius: 4px; padding: 10px 14px;
+  font-family: 'Inter', sans-serif; font-size: 13px; color: var(--text);
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s; width: 100%;
+}
+.input-field:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(248,91,26,0.12); }
+.input-field::placeholder { color: #555; }
+
+/* ── SELECT ─── */
+.select-field {
+  background: #1a1a1a; border: 1.5px solid var(--border);
+  border-radius: 4px; padding: 9px 12px;
+  font-family: 'Inter', sans-serif; font-size: 12px; color: var(--text);
+  outline: none; cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+  padding-right: 30px;
+  transition: border-color 0.2s;
+}
+.select-field:focus { border-color: var(--orange); outline: none; }
+.select-field option { background: #1a1a1a; }
+
+/* ── FOOTER ─── */
+footer {
+  background: var(--deeper); padding: 40px 32px 28px;
+  border-top: 1px solid #1a1a1a; margin-top: 80px;
+}
+.footer-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; gap: 32px; justify-content: space-between; flex-wrap: wrap;
+}
+.footer-logo-text { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: #555; letter-spacing: 2px; }
+.footer-tagline { font-size: 11px; color: #444; margin-top: 4px; }
+.footer-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.footer-nav a { font-size: 11px; color: rgba(224,224,224,0.35); text-decoration: none; text-transform: uppercase; letter-spacing: 0.06em; transition: color 0.15s; }
+.footer-nav a:hover { color: rgba(224,224,224,0.7); }
+.footer-legal { font-size: 10px; color: #333; line-height: 1.6; max-width: 260px; }
+.footer-bottom { max-width: 1100px; margin: 24px auto 0; border-top: 1px solid #1a1a1a; padding-top: 16px; font-size: 10px; color: #2a2a2a; }
+
+/* ── KONAMI ─── */
+#konami-hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); font-size: 9px; color: #222; font-family: 'Inter', monospace; letter-spacing: 0.05em; white-space: nowrap; pointer-events: none; z-index: 50; transition: color 0.5s; }
+#konami-hint.lit { color: #444; }
+#super-overlay { position: fixed; inset: 0; z-index: 9999; pointer-events: none; display: none; border: 2px solid var(--yellow); }
+#super-overlay.active { display: block; animation: super-flash 3s forwards; }
+#super-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-family: 'Bebas Neue', sans-serif; font-size: clamp(32px, 6vw, 72px); color: var(--yellow); letter-spacing: 10px; text-shadow: 0 0 60px rgba(243,227,44,0.8); text-align: center; white-space: nowrap; }
+@keyframes super-flash { 0% { opacity: 0; background: rgba(243,227,44,0.04); } 10% { opacity: 1; background: rgba(243,227,44,0.06); } 80% { opacity: 1; } 100% { opacity: 0; } }

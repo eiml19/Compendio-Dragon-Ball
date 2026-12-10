@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Técnicas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* ── LAYOUT ── */
+.tech-layout { display: grid; grid-template-columns: 240px 1fr; gap: 28px; align-items: start; }
+@media (max-width: 800px) { .tech-layout { grid-template-columns: 1fr; } }
+
+/* ── FILTER SIDEBAR ── */
+.filter-side { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 20px; position: sticky; top: 72px; }
+.filter-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 2px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+.filter-clear { font-size: 10px; color: #555; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; background: none; border: none; transition: color 0.15s; }
+.filter-clear:hover { color: var(--orange); }
+.filter-group { margin-bottom: 16px; }
+.filter-group-label { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.filter-group-label::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { font-size: 10px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); color: #666; cursor: pointer; transition: all 0.15s; background: transparent; font-family: 'Inter', sans-serif; }
+.pill:hover { border-color: #555; color: var(--text); }
+.pill.active { border-color: var(--orange); color: var(--orange); background: rgba(248,91,26,0.08); }
+
+/* ── RESULTS ── */
+.results-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 8px; }
+.results-count { font-size: 12px; color: #555; font-family: 'Inter', monospace; }
+.results-count span { color: var(--orange); font-weight: 600; }
+
+/* ── TECHNIQUE CARDS ── */
+.tech-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+
+.technique-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; overflow: hidden;
+  cursor: pointer; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.technique-card:hover { border-color: rgba(248,91,26,0.4); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.technique-card.selected { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(248,91,26,0.15); }
+
+.tech-card-img { width: 100%; height: 140px; background: #111; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tech-card-img img { width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform 0.4s; }
+.technique-card:hover .tech-card-img img { transform: scale(1.06); }
+.tech-img-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.tech-placeholder-icon { font-size: 36px; opacity: 0.2; }
+.tech-placeholder-type { font-size: 9px; color: #444; text-transform: uppercase; letter-spacing: 0.1em; font-family: 'Inter', monospace; }
+
+.tech-card-body { padding: 14px 16px; }
+.tech-card-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.tech-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: #fff; letter-spacing: 1.5px; }
+.tech-badge { font-size: 8px; padding: 2px 7px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+.tech-card-users { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.user-tag { font-size: 9px; padding: 2px 7px; border: 1px solid #2a2a2a; border-radius: 10px; color: #666; }
+.tech-card-desc { font-size: 11px; color: #666; line-height: 1.5; margin-bottom: 8px; }
+.tech-card-meta { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid #1e1e1e; }
+.tech-meta-item { }
+.tech-meta-key { font-size: 8px; color: #555; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Inter', monospace; margin-bottom: 2px; }
+.tech-meta-val { font-size: 10px; color: var(--muted); font-family: 'Inter', monospace; }
+
+/* type colors */
+.type-ofensiva { background: rgba(248,91,26,0.12); color: var(--orange); }
+.type-defensiva { background: rgba(50,130,255,0.1); color: #5599ff; }
+.type-passiva { background: rgba(50,200,100,0.1); color: #4caf82; }
+.type-especial { background: rgba(243,227,44,0.1); color: var(--yellow); }
+.type-suporte { background: rgba(200,150,255,0.1); color: #cc88ff; }
+.type-mobilidade { background: rgba(0,200,200,0.1); color: #44cccc; }
+.type-corpo { background: rgba(255,100,100,0.1); color: #ff6666; }
+.type-divina { background: rgba(255,200,100,0.1); color: #ffcc44; }
+.type-sacrifício { background: rgba(180,50,50,0.1); color: #cc4444; }
+.type-amplificador { background: rgba(100,255,200,0.1); color: #44ffcc; }
+
+/* type icon */
+.type-icon-ofensiva::before { content: '◈'; }
+.type-icon-divina::before { content: '✦'; }
+.type-icon-especial::before { content: '◬'; }
+.type-icon-passiva::before { content: '◎'; }
+.type-icon-mobilidade::before { content: '◇'; }
+.type-icon-sacrifício::before { content: '⬡'; }
+.type-icon-amplificador::before { content: '▲'; }
+
+/* ── DETAIL PANEL (side sheet) ── */
+.detail-panel {
+  position: fixed; right: 0; top: 52px; bottom: 0; width: 420px;
+  background: #111; border-left: 1px solid var(--border);
+  z-index: 90; overflow-y: auto;
+  transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+}
+.detail-panel.open { transform: translateX(0); }
+@media (max-width: 600px) { .detail-panel { width: 100%; top: 0; } }
+
+.dp-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: #666; font-size: 18px; cursor: pointer; z-index: 2; transition: color 0.15s; }
+.dp-close:hover { color: var(--text); }
+.dp-img { width: 100%; height: 200px; background: #0a0a0a; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.dp-img img { width: 100%; height: 100%; object-fit: cover; }
+.dp-img-placeholder { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.dp-body { padding: 24px; }
+.dp-type { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+.dp-name { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: #fff; letter-spacing: 2px; margin-bottom: 12px; }
+.dp-desc { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+.dp-section { margin-bottom: 20px; }
+.dp-section-title { font-size: 9px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.dp-section-title::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.dp-users { display: flex; flex-wrap: wrap; gap: 6px; }
+.dp-user { font-size: 11px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 2px; color: var(--muted); cursor: pointer; transition: border-color 0.15s, color 0.15s; text-decoration: none; display: inline-block; }
+.dp-user:hover { border-color: var(--orange); color: var(--orange); }
+.dp-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1a1a1a; }
+.dp-row:last-child { border-bottom: none; }
+.dp-key { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Inter', monospace; }
+.dp-val { font-size: 11px; color: var(--text); text-align: right; max-width: 220px; }
+
+.no-results { text-align: center; padding: 60px 0; }
+.no-results-icon { font-size: 32px; color: #2a2a2a; margin-bottom: 12px; }
+.no-results-text { font-size: 14px; color: #444; }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Tecnicas.html" class="active">Técnicas</a>
+    <a href="Planetas.html">Planetas</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div style="margin-bottom:28px">
+    <div class="section-label">Catálogo</div>
+    <h1 class="section-title">Técnicas</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace"><span id="tech-count">0</span> técnicas catalogadas</p>
+  </div>
+
+  <!-- quick search -->
+  <div style="position:relative;max-width:500px;margin-bottom:28px">
+    <input id="tech-search" type="text" class="input-field" placeholder="Buscar técnica ou usuário…" style="padding-left:40px">
+    <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#555;font-size:16px;pointer-events:none">⌕</span>
+  </div>
+
+  <div class="tech-layout">
+    <!-- Sidebar -->
+    <aside class="filter-side">
+      <div class="filter-title">Filtros <button class="filter-clear" id="clear-all">Limpar</button></div>
+      <div class="filter-group">
+        <div class="filter-group-label">Tipo</div>
+        <div class="pill-group" id="type-pills"></div>
+      </div>
+      <div style="height:1px;background:var(--border);margin:12px 0"></div>
+      <div class="filter-group">
+        <div class="filter-group-label">Usuário</div>
+        <div class="pill-group" id="user-pills"></div>
+      </div>
+    </aside>
+
+    <!-- Cards -->
+    <div>
+      <div class="results-header">
+        <div class="results-count"><span id="result-num">0</span> resultados</div>
+      </div>
+      <div class="tech-cards" id="tech-cards"></div>
+      <div id="no-results" class="no-results" style="display:none">
+        <div class="no-results-icon">◎</div>
+        <div class="no-results-text">Nenhuma técnica encontrada.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="detail-panel" id="detail-panel">
+  <button class="dp-close" id="dp-close">✕</button>
+  <div class="dp-img" id="dp-img"></div>
+  <div class="dp-body">
+    <div class="dp-type" id="dp-type"></div>
+    <div class="dp-name" id="dp-name"></div>
+    <p class="dp-desc" id="dp-desc"></p>
+    <div class="dp-section">
+      <div class="dp-section-title">Usuários</div>
+      <div class="dp-users" id="dp-users"></div>
+    </div>
+    <div class="dp-section">
+      <div class="dp-section-title">Dados</div>
+      <div id="dp-rows"></div>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="db.js"></script>
+<script>
+const state = { types: new Set(), users: new Set(), query: '' };
+
+function typeClass(t) { return 'type-' + (t||'ofensiva').toLowerCase().replace(/ a /,'-').replace(/ /,'-'); }
+function typePH(t) { const map={Ofensiva:'◈',Defensiva:'◈',Passiva:'◎',Especial:'◬',Suporte:'◇',Mobilidade:'◇',Divina:'✦','Corpo a Corpo':'◈',Sacrifício:'⬡',Amplificador:'▲'}; return map[t]||'◎'; }
+
+/* ── build pills ── */
+function buildPills() {
+  // types
+  const types = [...new Set(DB.techniques.map(t=>t.type))].sort();
+  const tp = document.getElementById('type-pills');
+  types.forEach(t => {
+    const btn = document.createElement('button'); btn.className='pill'; btn.textContent=t; btn.dataset.val=t;
+    btn.addEventListener('click', () => { btn.classList.toggle('active'); if(btn.classList.contains('active')) state.types.add(t); else state.types.delete(t); render(); });
+    tp.appendChild(btn);
+  });
+  // users
+  const users = [...new Set(DB.techniques.flatMap(t=>t.users))].sort();
+  const up = document.getElementById('user-pills');
+  users.forEach(u => {
+    const btn = document.createElement('button'); btn.className='pill'; btn.textContent=u; btn.dataset.val=u;
+    btn.addEventListener('click', () => { btn.classList.toggle('active'); if(btn.classList.contains('active')) state.users.add(u); else state.users.delete(u); render(); });
+    up.appendChild(btn);
+  });
+}
+
+/* ── render ── */
+function render() {
+  const q = state.query.toLowerCase();
+  const techs = DB.techniques.filter(t => {
+    if (q && !t.name.toLowerCase().includes(q) && !t.users.some(u=>u.toLowerCase().includes(q))) return false;
+    if (state.types.size > 0 && !state.types.has(t.type)) return false;
+    if (state.users.size > 0 && !t.users.some(u=>state.users.has(u))) return false;
+    return true;
+  });
+
+  document.getElementById('tech-count').textContent = DB.techniques.length;
+  document.getElementById('result-num').textContent = techs.length;
+  const grid = document.getElementById('tech-cards');
+  const noRes = document.getElementById('no-results');
+
+  if (!techs.length) { grid.innerHTML=''; noRes.style.display='block'; return; }
+  noRes.style.display='none';
+
+  grid.innerHTML = techs.map(t => `
+    <div class="technique-card" data-id="${t.id}">
+      <div class="tech-card-img">
+        <div class="tech-img-placeholder" style="position:relative;width:100%;height:100%"><span class="tech-placeholder-icon">${typePH(t.type)}</span><span class="tech-placeholder-type">${t.type}</span></div>${t.img ? `<img src="${t.img}" alt="${t.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1" onerror="this.remove()" loading="lazy">` : ''}
+      </div>
+      <div class="tech-card-body">
+        <div class="tech-card-header">
+          <span class="tech-card-name">${t.name}</span>
+          <span class="tech-badge ${typeClass(t.type)}">${t.type}</span>
+        </div>
+        <div class="tech-card-users">${t.users.map(u=>`<span class="user-tag">${u}</span>`).join('')}</div>
+        <p class="tech-card-desc">${t.desc}</p>
+        <div class="tech-card-meta">
+          <div class="tech-meta-item"><div class="tech-meta-key">Origem</div><div class="tech-meta-val">${t.origin}</div></div>
+          <div class="tech-meta-item"><div class="tech-meta-key">Canon</div><div class="tech-meta-val">${t.canon?'✓ Canon':'✗ Não-Canon'}</div></div>
+        </div>
+      </div>
+    </div>`).join('');
+
+  grid.querySelectorAll('.technique-card').forEach(card => {
+    card.addEventListener('click', () => openPanel(card.dataset.id));
+  });
+}
+
+/* ── detail panel ── */
+function openPanel(id) {
+  const t = DB.getTechById(id);
+  if (!t) return;
+
+  document.querySelectorAll('.technique-card').forEach(c => c.classList.toggle('selected', c.dataset.id===id));
+
+  const tc = typeClass(t.type);
+  // img
+  const dpImg = document.getElementById('dp-img');
+  dpImg.style.background = '#0a0a0a';
+  dpImg.innerHTML = `<div class="dp-img-placeholder"><span style="font-size:48px;opacity:0.12">${typePH(t.type)}</span><span style="font-size:10px;color:#444;text-transform:uppercase;letter-spacing:0.1em">${t.type}</span></div>${t.img ? `<img src="${t.img}" alt="${t.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1" onerror="this.remove()" loading="lazy">` : ''}`;
+
+  const typeEl = document.getElementById('dp-type');
+  typeEl.textContent = t.type;
+  typeEl.className = 'dp-type ' + tc;
+
+  document.getElementById('dp-name').textContent = t.name.toUpperCase();
+  document.getElementById('dp-desc').textContent = t.desc;
+
+  document.getElementById('dp-users').innerHTML = t.users.map(u => {
+    const char = DB.characters.find(c=>c.name===u||c.name.includes(u));
+    const href = char ? `Personagens.html?char=${char.id}` : '#';
+    return `<a href="${href}" class="dp-user">${u}</a>`;
+  }).join('');
+
+  document.getElementById('dp-rows').innerHTML = [
+    ['Origem', t.origin],
+    ['Saga', t.saga],
+    ['Poder', t.power],
+    ['Canon', t.canon ? 'Canon' : 'Não-Canon'],
+  ].map(([k,v]) => `<div class="dp-row"><span class="dp-key">${k}</span><span class="dp-val">${v}</span></div>`).join('');
+
+  document.getElementById('detail-panel').classList.add('open');
+  history.replaceState({}, '', '?tech='+id);
+}
+
+document.getElementById('dp-close').addEventListener('click', () => {
+  document.getElementById('detail-panel').classList.remove('open');
+  document.querySelectorAll('.technique-card').forEach(c=>c.classList.remove('selected'));
+  history.replaceState({}, '', location.pathname);
+});
+
+/* ── search ── */
+document.getElementById('tech-search').addEventListener('input', e => { state.query=e.target.value; render(); });
+
+/* ── clear ── */
+document.getElementById('clear-all').addEventListener('click', () => {
+  state.types.clear(); state.users.clear(); state.query='';
+  document.getElementById('tech-search').value='';
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  render();
+});
+
+/* ── konami ── */
+function initKonami() {
+  const SEQ=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf=[];
+  const overlay=document.getElementById('super-overlay'),hint=document.getElementById('konami-hint');
+  document.addEventListener('keydown',e=>{buf=[...buf,e.key].slice(-10);if(SEQ.slice(0,buf.length).join(',')===buf.join(','))hint.classList.add('lit');else hint.classList.remove('lit');if(buf.join(',')===SEQ.join(',')){overlay.classList.remove('active');void overlay.offsetWidth;overlay.classList.add('active');hint.classList.remove('lit');buf=[];setTimeout(()=>overlay.classList.remove('active'),3000);}});
+}
+
+/* ── fade ── */
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) {
+      s.classList.add('visible'); // already in viewport — show immediately
+    } else {
+      obs.observe(s);
+    }
+  });
+}
+
+/* ── URL ── */
+function checkURL() {
+  const id = new URLSearchParams(location.search).get('tech');
+  if (id && DB.getTechById(id)) openPanel(id);
+}
+
+buildPills();
+render();
+initFade();
+initKonami();
+checkURL();
+</script>
+</body>
+</html>

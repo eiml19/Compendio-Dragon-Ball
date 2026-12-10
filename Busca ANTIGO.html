@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Busca Avançada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* ── LAYOUT ── */
+.search-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .search-layout { grid-template-columns: 1fr; }
+  .filter-panel { position: static !important; }
+}
+
+/* ── FILTER PANEL ── */
+.filter-panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 20px;
+  position: sticky; top: 72px;
+}
+.filter-panel-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 18px;
+  color: #fff; letter-spacing: 2px; margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.filter-clear {
+  font-size: 10px; color: #555; cursor: pointer;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  background: none; border: none; transition: color 0.15s;
+}
+.filter-clear:hover { color: var(--orange); }
+
+.filter-group { margin-bottom: 18px; }
+.filter-group-label {
+  font-size: 9px; color: var(--orange); text-transform: uppercase;
+  letter-spacing: 0.12em; font-weight: 600; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.filter-group-label::before { content: ''; width: 10px; height: 1px; background: var(--orange); }
+.filter-divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+/* Range slider */
+.range-wrap { padding: 0 4px; }
+.range-labels { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.range-label { font-size: 9px; color: #555; font-family: 'Inter', monospace; }
+input[type=range] {
+  width: 100%; appearance: none; background: transparent; cursor: pointer; height: 18px;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 3px; background: #2a2a2a; border-radius: 2px;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; background: var(--orange);
+  border-radius: 50%; margin-top: -5.5px; transition: box-shadow 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 4px rgba(248,91,26,0.2); }
+input[type=range]::-moz-range-track { height: 3px; background: #2a2a2a; border-radius: 2px; }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; background: var(--orange); border: none; border-radius: 50%; }
+
+/* Toggle pills */
+.pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  font-size: 10px; padding: 4px 10px; border-radius: 20px;
+  border: 1px solid var(--border); color: #666; cursor: pointer;
+  transition: all 0.15s; background: transparent;
+  font-family: 'Inter', sans-serif;
+}
+.pill:hover { border-color: #555; color: var(--text); }
+.pill.active { border-color: var(--orange); color: var(--orange); background: rgba(248,91,26,0.08); }
+
+/* Checkbox */
+.check-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check-box {
+  width: 14px; height: 14px; border: 1.5px solid var(--border); border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.15s, background 0.15s; flex-shrink: 0;
+}
+.check-box.checked { border-color: var(--orange); background: var(--orange); }
+.check-box.checked::after { content: '✓'; font-size: 8px; color: #121212; font-weight: 700; }
+.check-label { font-size: 11px; color: var(--muted); }
+
+/* ── RESULTS AREA ── */
+.results-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 16px; flex-wrap: wrap; gap: 8px;
+}
+.results-count { font-size: 12px; color: #555; font-family: 'Inter', monospace; }
+.results-count span { color: var(--orange); font-weight: 600; }
+
+.sort-wrap { display: flex; align-items: center; gap: 8px; }
+.sort-label { font-size: 10px; color: #555; }
+.sort-btns { display: flex; gap: 4px; }
+.sort-btn {
+  font-size: 10px; padding: 4px 10px; border-radius: 3px;
+  border: 1px solid var(--border); color: #666; cursor: pointer;
+  background: transparent; transition: all 0.15s;
+  font-family: 'Inter', sans-serif;
+}
+.sort-btn:hover { border-color: #555; color: var(--text); }
+.sort-btn.active { border-color: var(--orange); color: var(--orange); background: rgba(248,91,26,0.08); }
+
+/* ── RESULT CARDS ── */
+.results-grid {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.result-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-left: 3px solid var(--orange);
+  border-radius: 4px; padding: 14px 16px;
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 12px; align-items: center;
+  cursor: pointer; transition: border-color 0.2s, background 0.15s;
+  text-decoration: none; color: inherit;
+}
+.result-card:hover { border-color: var(--orange); background: var(--surface); }
+.result-card-main {}
+.result-card-name {
+  font-family: 'Bebas Neue', sans-serif; font-size: 18px;
+  color: #fff; letter-spacing: 1.5px; margin-bottom: 3px;
+}
+.result-card-meta { font-size: 10px; color: #666; font-family: 'Inter', monospace; }
+.result-card-meta span { color: var(--muted); }
+.result-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.result-ki-val { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: var(--orange); letter-spacing: 1px; }
+.result-ki-sub { font-size: 8px; color: #555; font-family: 'Inter', monospace; text-align: right; }
+.result-ki-bar { width: 80px; }
+
+/* Active filters tags */
+.active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.active-filter-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9px; padding: 3px 8px; border-radius: 2px;
+  background: rgba(248,91,26,0.1); color: var(--orange);
+  border: 1px solid rgba(248,91,26,0.2);
+}
+.active-filter-tag button {
+  background: none; border: none; color: var(--orange); cursor: pointer;
+  font-size: 10px; padding: 0; line-height: 1; margin-left: 2px;
+}
+
+.no-results { text-align: center; padding: 60px 0; }
+.no-results-icon { font-size: 32px; color: #2a2a2a; margin-bottom: 12px; }
+.no-results-text { font-size: 14px; color: #444; }
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Planetas.html">Planetas</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Busca.html"><button class="nav-search-btn active" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+
+  <!-- Main search bar -->
+  <div style="margin-bottom:28px">
+    <div class="section-label">Pesquisa</div>
+    <h1 class="section-title" style="margin-bottom:16px">Busca Avançada</h1>
+    <div style="position:relative;max-width:600px">
+      <input id="main-search" type="text" class="input-field"
+        placeholder="Buscar personagem, técnica, planeta…"
+        style="padding-left:42px;font-size:15px;padding-top:12px;padding-bottom:12px" autofocus>
+      <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--orange);font-size:18px;pointer-events:none">⌕</span>
+    </div>
+  </div>
+
+  <div class="search-layout">
+    <!-- FILTER PANEL -->
+    <aside class="filter-panel">
+      <div class="filter-panel-title">
+        Filtros
+        <button class="filter-clear" id="clear-all">Limpar tudo</button>
+      </div>
+
+      <!-- Raça -->
+      <div class="filter-group">
+        <div class="filter-group-label">Raça</div>
+        <div class="pill-group" id="race-pills"></div>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <!-- Saga -->
+      <div class="filter-group">
+        <div class="filter-group-label">Saga</div>
+        <div class="pill-group" id="saga-pills"></div>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <!-- Ki mínimo -->
+      <div class="filter-group">
+        <div class="filter-group-label">Ki Base Mínimo</div>
+        <div class="range-wrap">
+          <div class="range-labels">
+            <span class="range-label" id="ki-min-label">Qualquer</span>
+            <span class="range-label" id="ki-max-show">9.5B</span>
+          </div>
+          <input type="range" id="ki-range" min="0" max="100" value="0">
+        </div>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <!-- Poder mínimo -->
+      <div class="filter-group">
+        <div class="filter-group-label">Stat de Poder Mínimo</div>
+        <div class="range-wrap">
+          <div class="range-labels">
+            <span class="range-label" id="poder-label">Qualquer</span>
+            <span class="range-label">100</span>
+          </div>
+          <input type="range" id="poder-range" min="0" max="100" value="0">
+        </div>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <!-- Canon -->
+      <div class="filter-group">
+        <div class="filter-group-label">Canonicidade</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label class="check-row" id="check-canon-wrap">
+            <div class="check-box checked" id="check-canon"></div>
+            <span class="check-label">Canon</span>
+          </label>
+          <label class="check-row" id="check-noncanon-wrap">
+            <div class="check-box checked" id="check-noncanon"></div>
+            <span class="check-label">Não-Canon</span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RESULTS -->
+    <div>
+      <div class="results-header">
+        <div class="results-count" id="results-count"><span id="result-num">0</span> resultados</div>
+        <div class="sort-wrap">
+          <span class="sort-label">Ordenar:</span>
+          <div class="sort-btns">
+            <button class="sort-btn active" data-sort="name">Nome</button>
+            <button class="sort-btn" data-sort="ki">Ki</button>
+            <button class="sort-btn" data-sort="poder">Poder</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-filters" id="active-filters"></div>
+      <div class="results-grid" id="results-grid"></div>
+      <div id="no-results" class="no-results" style="display:none">
+        <div class="no-results-icon">◎</div>
+        <div class="no-results-text">Nenhum resultado encontrado. Tente ajustar os filtros.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="db.js"></script>
+<script>
+const state = {
+  query: '',
+  races: new Set(),
+  sagas: new Set(),
+  kiMinPct: 0,
+  poderMin: 0,
+  showCanon: true,
+  showNonCanon: true,
+  sort: 'name',
+};
+
+const LOG_MAX = Math.log10(9.5e9 + 1);
+function pctToKi(pct) {
+  if (pct === 0) return 0;
+  return Math.pow(10, (pct / 100) * LOG_MAX) - 1;
+}
+function fmt(n) {
+  if (!n) return '???';
+  if (n >= 1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'') + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'') + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0) + 'K';
+  return n.toString();
+}
+function logPct(ki) {
+  if (!ki) return 0;
+  return Math.round((Math.log10(ki + 1) / LOG_MAX) * 100);
+}
+
+/* ── build pills ── */
+function buildPills() {
+  const races = DB.getRaces();
+  const sagas = DB.getSagas();
+  const racePills = document.getElementById('race-pills');
+  const sagaPills = document.getElementById('saga-pills');
+
+  races.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = r;
+    btn.dataset.value = r;
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('active');
+      if (btn.classList.contains('active')) state.races.add(r);
+      else state.races.delete(r);
+      applyFilters();
+    });
+    racePills.appendChild(btn);
+  });
+
+  sagas.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = s.replace('Dragon Ball ','DB ');
+    btn.dataset.value = s;
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('active');
+      if (btn.classList.contains('active')) state.sagas.add(s);
+      else state.sagas.delete(s);
+      applyFilters();
+    });
+    sagaPills.appendChild(btn);
+  });
+}
+
+/* ── range sliders ── */
+document.getElementById('ki-range').addEventListener('input', e => {
+  state.kiMinPct = parseInt(e.target.value);
+  const ki = pctToKi(state.kiMinPct);
+  document.getElementById('ki-min-label').textContent = state.kiMinPct === 0 ? 'Qualquer' : fmt(ki) + '+';
+  applyFilters();
+});
+document.getElementById('poder-range').addEventListener('input', e => {
+  state.poderMin = parseInt(e.target.value);
+  document.getElementById('poder-label').textContent = state.poderMin === 0 ? 'Qualquer' : state.poderMin + '+';
+  applyFilters();
+});
+
+/* ── checkboxes ── */
+['canon','noncanon'].forEach(id => {
+  document.getElementById('check-' + id + '-wrap').addEventListener('click', () => {
+    const box = document.getElementById('check-' + id);
+    box.classList.toggle('checked');
+    if (id === 'canon') state.showCanon = box.classList.contains('checked');
+    else state.showNonCanon = box.classList.contains('checked');
+    applyFilters();
+  });
+});
+
+/* ── search ── */
+document.getElementById('main-search').addEventListener('input', e => {
+  state.query = e.target.value;
+  applyFilters();
+});
+
+/* ── sort ── */
+document.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.sort = btn.dataset.sort;
+    applyFilters();
+  });
+});
+
+/* ── clear all ── */
+document.getElementById('clear-all').addEventListener('click', () => {
+  state.query = ''; state.races = new Set(); state.sagas = new Set();
+  state.kiMinPct = 0; state.poderMin = 0; state.showCanon = true; state.showNonCanon = true;
+  document.getElementById('main-search').value = '';
+  document.getElementById('ki-range').value = 0;
+  document.getElementById('poder-range').value = 0;
+  document.getElementById('ki-min-label').textContent = 'Qualquer';
+  document.getElementById('poder-label').textContent = 'Qualquer';
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('check-canon').classList.add('checked');
+  document.getElementById('check-noncanon').classList.add('checked');
+  applyFilters();
+});
+
+/* ── active filter tags ── */
+function renderActiveTags(filtered) {
+  const wrap = document.getElementById('active-filters');
+  const tags = [];
+  if (state.query) tags.push({ label: `"${state.query}"`, clear: () => { state.query=''; document.getElementById('main-search').value=''; applyFilters(); } });
+  state.races.forEach(r => tags.push({ label: r, clear: () => { state.races.delete(r); document.querySelector(`.pill[data-value="${r}"]`)?.classList.remove('active'); applyFilters(); } }));
+  state.sagas.forEach(s => tags.push({ label: s.replace('Dragon Ball ','DB '), clear: () => { state.sagas.delete(s); document.querySelectorAll('.pill').forEach(p => { if(p.dataset.value===s) p.classList.remove('active'); }); applyFilters(); } }));
+  if (state.kiMinPct > 0) tags.push({ label: 'Ki: ' + fmt(pctToKi(state.kiMinPct)) + '+', clear: () => { state.kiMinPct=0; document.getElementById('ki-range').value=0; document.getElementById('ki-min-label').textContent='Qualquer'; applyFilters(); } });
+  if (state.poderMin > 0) tags.push({ label: 'Poder: ' + state.poderMin + '+', clear: () => { state.poderMin=0; document.getElementById('poder-range').value=0; document.getElementById('poder-label').textContent='Qualquer'; applyFilters(); } });
+
+  wrap.innerHTML = tags.map((t,i) => `
+    <span class="active-filter-tag" data-tag-idx="${i}">
+      ${t.label}
+      <button data-tag-idx="${i}">×</button>
+    </span>`).join('');
+
+  wrap.querySelectorAll('button[data-tag-idx]').forEach(btn => {
+    btn.addEventListener('click', () => tags[parseInt(btn.dataset.tagIdx)].clear());
+  });
+}
+
+/* ── apply filters ── */
+function applyFilters() {
+  let chars = DB.characters.filter(c => {
+    if (state.query) {
+      const q = state.query.toLowerCase();
+      if (!c.name.toLowerCase().includes(q) && !c.race.toLowerCase().includes(q) && !c.planet.toLowerCase().includes(q)) return false;
+    }
+    if (state.races.size > 0 && !state.races.has(c.race)) return false;
+    if (state.sagas.size > 0 && !state.sagas.has(c.saga)) return false;
+    if (state.kiMinPct > 0) {
+      const minKi = pctToKi(state.kiMinPct);
+      if (!c.kiBase || c.kiBase < minKi) return false;
+    }
+    if (state.poderMin > 0 && c.stats.poder < state.poderMin) return false;
+    if (!state.showCanon && c.canon) return false;
+    if (!state.showNonCanon && !c.canon) return false;
+    return true;
+  });
+
+  // sort
+  if (state.sort === 'name') chars.sort((a,b) => a.name.localeCompare(b.name));
+  else if (state.sort === 'ki') chars.sort((a,b) => (b.kiBase||0) - (a.kiBase||0));
+  else if (state.sort === 'poder') chars.sort((a,b) => b.stats.poder - a.stats.poder);
+
+  renderResults(chars);
+  renderActiveTags(chars);
+
+  // update URL
+  const params = new URLSearchParams();
+  if (state.query) params.set('q', state.query);
+  history.replaceState({}, '', params.toString() ? '?' + params.toString() : location.pathname);
+}
+
+/* ── render results ── */
+function renderResults(chars) {
+  const grid = document.getElementById('results-grid');
+  const noRes = document.getElementById('no-results');
+  document.getElementById('result-num').textContent = chars.length;
+
+  if (!chars.length) {
+    grid.innerHTML = '';
+    noRes.style.display = 'block';
+    return;
+  }
+  noRes.style.display = 'none';
+
+  grid.innerHTML = chars.map(c => {
+    const pct = c.kiBase ? logPct(c.kiBase) : null;
+    return `
+    <a href="Personagens.html?char=${c.id}" class="result-card">
+      <div class="result-card-main">
+        <div class="result-card-name">${c.name.toUpperCase()}</div>
+        <div class="result-card-meta">
+          <span>${c.race}</span> · <span>${c.planet}</span> · <span>${c.saga}</span>
+          &nbsp;<span class="badge ${c.canon ? 'badge-canon' : 'badge-noncanon'}">${c.canon ? 'Canon' : 'Não-Canon'}</span>
+        </div>
+      </div>
+      <div class="result-card-right">
+        <div class="result-ki-val">${c.kiBase ? fmt(c.kiBase) : '???'}</div>
+        <div class="result-ki-sub">Ki Base</div>
+        ${pct !== null ? `<div class="result-ki-bar ki-track"><div class="ki-fill" data-pct="${pct}"></div></div>` : ''}
+      </div>
+    </a>`;
+  }).join('');
+
+  // animate ki bars
+  setTimeout(() => {
+    grid.querySelectorAll('.ki-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 100);
+}
+
+/* ── URL params ── */
+function checkURL() {
+  const params = new URLSearchParams(location.search);
+  const q = params.get('q');
+  if (q) {
+    state.query = q;
+    document.getElementById('main-search').value = q;
+  }
+}
+
+/* ── fade ── */
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-section').forEach(s => obs.observe(s));
+}
+
+/* ── konami ── */
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay');
+  const hint = document.getElementById('konami-hint');
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) hint.classList.add('lit');
+    else hint.classList.remove('lit');
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active'); void overlay.offsetWidth;
+      overlay.classList.add('active'); hint.classList.remove('lit'); buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+buildPills();
+initFade();
+initKonami();
+checkURL();
+applyFilters();
+</script>
+</body>
+</html>

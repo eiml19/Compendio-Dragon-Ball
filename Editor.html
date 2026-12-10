@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; }
+
+/* ── topbar ── */
+#ed-top { position: sticky; top:0; z-index:60; display:flex; align-items:center; gap:12px;
+  padding:10px 16px; background:var(--deeper); border-bottom:1px solid var(--border); }
+#ed-top .brand { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; color:var(--orange); }
+#ed-top .spacer { flex:1; }
+.ed-btn { font-family:'Inter',sans-serif; font-size:12px; font-weight:600; padding:7px 13px;
+  border-radius:5px; border:1px solid var(--border); background:var(--surface); color:var(--text);
+  cursor:pointer; transition:.15s; }
+.ed-btn:hover { border-color:var(--orange); color:#fff; }
+.ed-btn.primary { background:var(--orange); border-color:var(--orange); color:#fff; }
+.ed-btn.primary:hover { filter:brightness(1.12); }
+.ed-btn.primary:disabled { background:#333; border-color:#333; color:#666; cursor:not-allowed; filter:none; }
+.ed-btn.danger { border-color:#a33; color:#e77; }
+.ed-btn:disabled { opacity:.5; cursor:not-allowed; }
+.pill { font-size:10px; padding:3px 8px; border-radius:99px; border:1px solid var(--border);
+  color:var(--muted); font-weight:600; }
+.pill.dirty { border-color:var(--orange); color:var(--orange); }
+.pill.ok { border-color:#2b7; color:#5d9; }
+.pill.err { border-color:#c44; color:#f88; }
+
+/* ── layout ── */
+#ed-body { display:grid; grid-template-columns:150px 300px 1fr; height:calc(100vh - 53px); }
+@media (max-width:1000px){ #ed-body{ grid-template-columns:110px 1fr; } #ed-form{ display:none; } #ed-body.showform{ grid-template-columns:110px 1fr; } #ed-body.showform #ed-list{ display:none; } #ed-body.showform #ed-form{ display:block; } }
+#ed-rail { background:var(--deeper); border-right:1px solid var(--border); padding:10px 0; overflow-y:auto; }
+.rail-item { display:block; width:100%; text-align:left; padding:10px 14px; background:none; border:none;
+  color:var(--muted); font-family:'Inter',sans-serif; font-size:12px; font-weight:600; cursor:pointer;
+  border-left:3px solid transparent; }
+.rail-item:hover { color:var(--text); background:#151515; }
+.rail-item.active { color:var(--orange); border-left-color:var(--orange); background:#17120e; }
+.rail-item .cnt { float:right; font-size:10px; opacity:.6; font-weight:400; }
+.rail-sep { margin:10px 14px 6px; font-size:9px; letter-spacing:1px; color:#555; text-transform:uppercase; }
+
+#ed-list { background:var(--surface2); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+#ed-list .lhead { padding:10px; border-bottom:1px solid var(--border); display:flex; gap:6px; }
+#ed-list input.search { flex:1; background:var(--deep); border:1px solid var(--border); color:var(--text);
+  border-radius:5px; padding:7px 10px; font-family:'Inter',sans-serif; font-size:12px; }
+#ed-list .lbody { flex:1; overflow-y:auto; }
+.li { padding:8px 12px; border-bottom:1px solid #1b1b1b; cursor:pointer; font-size:12.5px; display:flex; gap:8px; align-items:center; }
+.li:hover { background:#1b1b1b; }
+.li.sel { background:#22160f; border-left:3px solid var(--orange); padding-left:9px; }
+.li .id { font-size:10px; color:#555; margin-left:auto; font-variant-numeric:tabular-nums; }
+.li .dot { width:6px; height:6px; border-radius:50%; background:var(--orange); flex:none; }
+.li.new .nm { color:#5d9; }
+.li.del .nm { text-decoration:line-through; color:#a55; }
+
+#ed-form { overflow-y:auto; padding:20px 24px 80px; }
+.fsec { margin-bottom:22px; }
+.fsec > h3 { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1.5px; color:#fff;
+  margin:0 0 10px; display:flex; align-items:center; gap:9px; }
+.fsec > h3::after { content:''; flex:1; height:1px; background:var(--border); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+.grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+@media (max-width:760px){ .grid2,.grid4{ grid-template-columns:1fr; } }
+.fld { display:flex; flex-direction:column; gap:4px; }
+.fld > label { font-size:10px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); font-weight:600; }
+.fld input, .fld textarea, .fld select { background:var(--deep); border:1px solid var(--border); color:var(--text);
+  border-radius:5px; padding:8px 10px; font-family:'Inter',sans-serif; font-size:13px; width:100%; }
+.fld textarea { resize:vertical; min-height:76px; line-height:1.5; }
+.fld input:focus, .fld textarea:focus, .fld select:focus { outline:none; border-color:var(--orange); }
+.fld input.bad { border-color:#c44; }
+.fld input:read-only { color:var(--muted); background:#141414; }
+.hint { font-size:10.5px; color:var(--muted); }
+.hint.warn { color:#e0a33c; }
+.hint.err { color:#f88; }
+.hint.good { color:#5d9; }
+.inline { display:flex; gap:6px; align-items:center; }
+.inline > input { flex:1; }
+.mini { font-size:11px; padding:5px 9px; }
+
+.chips { display:flex; flex-direction:column; gap:6px; }
+.chip { display:grid; gap:6px; align-items:center; background:var(--deep); border:1px solid var(--border);
+  border-radius:5px; padding:6px; }
+.chip input, .chip select { background:var(--surface2); border:1px solid var(--border2); color:var(--text);
+  border-radius:4px; padding:6px 8px; font-family:'Inter',sans-serif; font-size:12px; width:100%; }
+.chip .x { background:none; border:none; color:#a55; cursor:pointer; font-size:15px; padding:0 5px; }
+.chip .x:hover { color:#f66; }
+.ok-mark { font-size:12px; width:14px; text-align:center; }
+
+.sagagrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:5px; }
+.sagachk { display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text);
+  padding:5px 8px; background:var(--deep); border:1px solid var(--border); border-radius:4px; cursor:pointer; }
+.sagachk:hover { border-color:#444; }
+.sagachk.on { border-color:var(--orange); background:#1d140e; }
+.sagachk.locked { opacity:.55; cursor:not-allowed; }
+.sagachk input { accent-color:var(--orange); }
+
+.imgbox { display:flex; gap:14px; align-items:flex-start; }
+.imgprev { width:130px; height:150px; border-radius:6px; overflow:hidden; background:var(--deep);
+  border:1px solid var(--border); flex:none; display:flex; align-items:center; justify-content:center; color:#444; font-size:11px; }
+.imgprev img { width:100%; height:100%; object-fit:cover; }
+.posgrid { display:grid; grid-template-columns:repeat(3,22px); gap:3px; }
+.posgrid button { height:22px; border:1px solid var(--border); background:var(--deep); border-radius:3px; cursor:pointer; padding:0; }
+.posgrid button.on { border-color:var(--orange); background:var(--orange); }
+
+.picker { position:fixed; inset:0; background:rgba(0,0,0,.82); z-index:100; display:none; padding:36px; overflow-y:auto; }
+.picker.open { display:block; }
+.picker-in { max-width:1000px; margin:0 auto; background:var(--surface); border:1px solid var(--border);
+  border-radius:9px; padding:18px; }
+.picker-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:9px; max-height:60vh; overflow-y:auto; }
+.pick { border:1px solid var(--border); border-radius:5px; overflow:hidden; cursor:pointer; background:var(--deep); }
+.pick:hover { border-color:var(--orange); }
+.pick img { width:100%; height:84px; object-fit:cover; display:block; }
+.pick .nm { font-size:8.5px; padding:3px; color:var(--muted); word-break:break-all; line-height:1.25; }
+.pick.used { outline:1px solid #2b7; }
+
+#ed-drawer { position:fixed; left:0; right:0; bottom:0; background:var(--deeper); border-top:1px solid var(--border);
+  max-height:42vh; overflow-y:auto; padding:12px 18px; z-index:70; display:none; }
+#ed-drawer.open { display:block; }
+#ed-drawer h4 { margin:0 0 6px; font-size:11px; letter-spacing:1px; text-transform:uppercase; }
+#ed-drawer .row { font-size:11.5px; padding:3px 0; border-bottom:1px solid #1a1a1a; color:var(--text); }
+.tbl { width:100%; border-collapse:collapse; font-size:11.5px; }
+.tbl th { text-align:left; color:var(--muted); font-size:9.5px; text-transform:uppercase; letter-spacing:.7px;
+  padding:5px 7px; border-bottom:1px solid var(--border); font-weight:600; }
+.tbl td { padding:5px 7px; border-bottom:1px solid #1b1b1b; }
+.tbl tr.clickable { cursor:pointer; }
+.tbl tr.clickable:hover td { background:#1b1b1b; }
+#toast { position:fixed; bottom:18px; right:18px; z-index:200; display:flex; flex-direction:column; gap:7px; }
+.tst { background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--orange);
+  border-radius:5px; padding:10px 14px; font-size:12px; max-width:400px; box-shadow:0 5px 20px #000a; }
+.tst.err { border-left-color:#c44; }
+.tst.ok { border-left-color:#2b7; }
+.empty { color:#555; text-align:center; padding:40px 12px; font-size:12.5px; }
+details.adv { border:1px solid var(--border); border-radius:6px; padding:8px 11px; background:var(--deep); }
+details.adv summary { cursor:pointer; font-size:11.5px; color:var(--muted); font-weight:600; }
+details.adv[open] summary { color:var(--orange); margin-bottom:9px; }
+.banner { font-size:11px; padding:7px 10px; border-radius:5px; margin-bottom:8px; line-height:1.45; }
+.banner.info { background:#12202b; border:1px solid #24506b; color:#8fc7e8; }
+.banner.warn { background:#2b2110; border:1px solid #6b5324; color:#e8c98f; }
+.eras-strip { display:flex; flex-wrap:wrap; gap:3px; }
+.era-tag { font-size:9.5px; padding:2px 6px; border-radius:3px; border:1px solid var(--border); color:#666; }
+.era-tag.on { border-color:#2b7; color:#5d9; background:#0f1d15; }
+</style>
+</head>
+<body>
+
+<div id="ed-top">
+  <span class="brand">COMPÊNDIO Z · EDITOR</span>
+  <span class="pill" id="p-conn">conectando…</span>
+  <span class="pill" id="p-dirty">sem alterações</span>
+  <span class="spacer"></span>
+  <button class="ed-btn" id="b-validate">Validar</button>
+  <button class="ed-btn" id="b-reload">Recarregar</button>
+  <button class="ed-btn danger" id="b-discard" disabled>Descartar</button>
+  <button class="ed-btn primary" id="b-save" disabled>Salvar</button>
+</div>
+
+<div id="ed-body">
+  <div id="ed-rail"></div>
+  <div id="ed-list">
+    <div class="lhead">
+      <input class="search" id="q" placeholder="Buscar…">
+      <button class="ed-btn mini" id="b-new">+ Novo</button>
+    </div>
+    <div class="lbody" id="listbody"></div>
+  </div>
+  <div id="ed-form"><div class="empty">Selecione um item à esquerda, ou clique em <b>+ Novo</b>.</div></div>
+</div>
+
+<div id="ed-drawer"></div>
+<div id="toast"></div>
+<div class="picker" id="picker"><div class="picker-in" id="picker-in"></div></div>
+
+<datalist id="dl-chars"></datalist>
+<datalist id="dl-racas"></datalist>
+<datalist id="dl-sagas"></datalist>
+<datalist id="dl-afil"></datalist>
+<datalist id="dl-planetas"></datalist>
+<datalist id="dl-cstatus"></datalist>
+<datalist id="dl-tstatus"></datalist>
+<datalist id="dl-tecnomes"></datalist>
+<datalist id="dl-tectipos"></datalist>
+<datalist id="dl-eras"></datalist>
+
+<script>
+/* ══════════════════════════════════════════════ estado ══════════════════════ */
+const S = {
+  db:null, meta:null, filters:null, maps:null,
+  tab:'char', sel:null, q:'',
+  draft:{},            // "kind:id" | "kind:@newN" -> record
+  del:new Set(),       // "kind:id"
+  filterDraft:{},      // label -> [names]
+  mapDraft:{upserts:{}, deletes:{}},
+  newSeq:0,
+};
+const TABS = [
+  {k:'char',  label:'Personagens',    arr:'characters'},
+  {k:'trans', label:'Transformações', arr:'transformacoes'},
+  {k:'tec',   label:'Técnicas',       arr:'tecnicas'},
+  {k:'mundo', label:'Mundos',         arr:'mundos'},
+];
+const NAMEF = {char:'name', trans:'nome', tec:'nome', mundo:'nome'};
+
+/* ══════════════════════════════════════════ utilidades ══════════════════════ */
+const $ = s => document.querySelector(s);
+const el = (t,c,h) => { const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e; };
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function toast(msg, kind='') {
+  const t = el('div','tst '+kind, esc(msg));
+  $('#toast').appendChild(t);
+  setTimeout(()=>t.remove(), kind==='err'?9000:4000);
+}
+
+/* parse_num do db_tool, espelhado 1:1 */
+const SUF = {'':1,'K':1e3,'M':1e6,'B':1e9,'T':1e12,'QD':1e15,'QI':1e18,'SX':1e21};
+function parseNum(v) {
+  if (v===null||v===undefined||v==='') return 0;
+  if (typeof v === 'number') return v;
+  const s = String(v).trim().replace(/ /g,'').replace(/,/g,'.');
+  if (!s) return 0;
+  if (/^-?\d+(?:\.\d+)?[eE][+\-]?\d+$/.test(s)) return Number(s);
+  const m = s.match(/^(-?\d+(?:\.\d+)?)\s*([A-Za-z]{0,2})?$/);
+  if (!m) throw new Error('Número inválido: '+v);
+  const suf = (m[2]||'').toUpperCase();
+  if (!(suf in SUF)) throw new Error('Sufixo desconhecido: '+v);
+  return Number(m[1]) * SUF[suf];
+}
+function fmt(n) {
+  if (n===null||n===undefined||isNaN(n)) return '???';
+  const u=[[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qd'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
+  for (const [v,s] of u) if (Math.abs(n)>=v) return (n/v).toFixed(n/v>=100?0:1).replace(/\.0$/,'')+s;
+  return String(Math.round(n));
+}
+const grp = n => (n===null||n===undefined||isNaN(n)) ? '' : Number(n).toLocaleString('pt-BR');
+
+/* ═══════════════════════════════════════ acesso a dados ════════════════════ */
+function arrOf(kind){ return S.db[TABS.find(t=>t.k===kind).arr]; }
+function keyOf(kind,id){ return kind+':'+id; }
+function recOf(kind,id){
+  const k = keyOf(kind,id);
+  if (S.draft[k]) return S.draft[k];
+  return arrOf(kind).find(x=>x.id===id) || null;
+}
+/** cópia editável no draft (copy-on-write) */
+function editable(kind,id){
+  const k = keyOf(kind,id);
+  if (!S.draft[k]) {
+    const orig = arrOf(kind).find(x=>x.id===id);
+    if (!orig) return null;
+    S.draft[k] = JSON.parse(JSON.stringify(orig));
+  }
+  refreshDirty();
+  return S.draft[k];
+}
+function isNew(id){ return typeof id === 'string' && id.startsWith('@'); }
+function allOf(kind){
+  const base = arrOf(kind).map(x => S.draft[keyOf(kind,x.id)] || x);
+  const novos = Object.entries(S.draft).filter(([k])=>k.startsWith(kind+':@')).map(([,v])=>v);
+  return base.concat(novos);
+}
+function charName(id){ const c = recOf('char',id); return c ? c.name : ('#'+id); }
+function charByName(n){ return allOf('char').find(c=>c.name===n) || null; }
+
+/** só conta rascunhos que REALMENTE diferem do original — abrir um registro
+ *  faz copy-on-write, e isso não pode contar como alteração pendente. */
+function isChanged(k) {
+  if (k.includes(':@')) return true;                       // criação
+  const [kind, ids] = k.split(':');
+  const orig = arrOf(kind).find(x=>x.id===Number(ids));
+  if (!orig) return true;
+  return JSON.stringify(orig) !== JSON.stringify(S.draft[k]);
+}
+function changedKeys(){ return Object.keys(S.draft).filter(isChanged); }
+function dirtyCount(){
+  return changedKeys().length + S.del.size + Object.keys(S.filterDraft).length
+       + Object.keys(S.mapDraft.upserts).reduce((a,m)=>a+Object.keys(S.mapDraft.upserts[m]).length,0)
+       + Object.keys(S.mapDraft.deletes).reduce((a,m)=>a+S.mapDraft.deletes[m].length,0);
+}
+function refreshDirty(){
+  const n = dirtyCount();
+  const p = $('#p-dirty');
+  p.textContent = n ? (n+' alteraç'+(n>1?'ões':'ão')+' pendente'+(n>1?'s':'')) : 'sem alterações';
+  p.className = 'pill'+(n?' dirty':'');
+  $('#b-save').disabled = !n;
+  $('#b-discard').disabled = !n;
+  $('#b-save').textContent = n ? ('Salvar ('+n+')') : 'Salvar';
+}
+
+/* ══════════════════════════════════════════ carga ══════════════════════════ */
+async function api(path, body) {
+  const opt = body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {};
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(()=>({error:'resposta ilegível'}));
+  if (!r.ok) { const e = new Error(j.error||('HTTP '+r.status)); e.data = j; e.status = r.status; throw e; }
+  return j;
+}
+
+async function loadAll() {
+  const [db, meta, filters, maps] = await Promise.all([
+    api('/api/db'), api('/api/meta'), api('/api/filters'), api('/api/maps')
+  ]);
+  S.db = db; S.meta = meta; S.filters = filters; S.maps = maps.maps; S.mapsRev = maps.rev;
+  fillDatalists();
+  $('#p-conn').textContent = 'conectado'; $('#p-conn').className='pill ok';
+  renderRail(); renderList();
+}
+
+function fillDatalists() {
+  const set = (id, arr) => $(id).innerHTML = arr.map(v=>`<option value="${esc(v)}">`).join('');
+  set('#dl-chars', allOf('char').map(c=>c.name).sort());
+  set('#dl-racas', S.meta.racas); set('#dl-sagas', S.meta.sagas);
+  set('#dl-afil', S.meta.afiliacoes); set('#dl-planetas', S.meta.planetas);
+  set('#dl-cstatus', S.meta.charStatus); set('#dl-tstatus', S.meta.transStatus);
+  set('#dl-tecnomes', S.meta.tecNomes); set('#dl-tectipos', S.meta.charTecTipos);
+  set('#dl-eras', [...new Set([...S.meta.ERA_ORDER, ...S.meta.eras_historico])]);
+}
+
+/* ══════════════════════════════════════ rail + lista ═══════════════════════ */
+function renderRail() {
+  const r = $('#ed-rail'); r.innerHTML = '';
+  r.appendChild(el('div','rail-sep','Dados'));
+  for (const t of TABS) {
+    const b = el('button','rail-item'+(S.tab===t.k?' active':''),
+      esc(t.label)+`<span class="cnt">${allOf(t.k).length}</span>`);
+    b.onclick = ()=>{ S.tab=t.k; S.sel=null; S.q=''; $('#q').value=''; renderRail(); renderList(); renderForm(); };
+    r.appendChild(b);
+  }
+  r.appendChild(el('div','rail-sep','Ferramentas'));
+  const bi = el('button','rail-item','Imagens<span class="cnt">↗</span>');
+  bi.onclick = ()=>openImageBrowser();
+  r.appendChild(bi);
+  const bb = el('button','rail-item','Backups');
+  bb.onclick = ()=>showBackups();
+  r.appendChild(bb);
+}
+
+function renderList() {
+  const body = $('#listbody'); body.innerHTML = '';
+  const nf = NAMEF[S.tab];
+  let items = allOf(S.tab);
+  const q = S.q.toLowerCase();
+  if (q) items = items.filter(x => String(x[nf]||'').toLowerCase().includes(q) || String(x.id).includes(q));
+  items = items.slice().sort((a,b)=>{
+    const an=isNew(a.id)?1:0, bn=isNew(b.id)?1:0;
+    if (an!==bn) return bn-an;
+    return String(a[nf]||'').localeCompare(String(b[nf]||''),'pt-BR');
+  });
+  if (!items.length) { body.appendChild(el('div','empty','Nada encontrado.')); return; }
+  for (const it of items) {
+    const k = keyOf(S.tab, it.id);
+    const cls = 'li'+(S.sel===it.id?' sel':'')+(isNew(it.id)?' new':'')+(S.del.has(k)?' del':'');
+    const sub = S.tab==='trans' ? `<span class="id">${esc(charName(it.personagemId))}</span>` : '';
+    const d = el('div', cls,
+      (S.draft[k]&&!isNew(it.id)&&isChanged(k)?'<span class="dot"></span>':'') +
+      `<span class="nm">${esc(it[nf]||'(sem nome)')}</span>${sub}` +
+      `<span class="id">${isNew(it.id)?'novo':'#'+it.id}</span>`);
+    d.onclick = ()=>{ S.sel=it.id; renderList(); renderForm(); document.getElementById('ed-body').classList.add('showform'); };
+    body.appendChild(d);
+  }
+}
+
+/* ═══════════════════════════════════════ widgets ══════════════════════════ */
+/** campo numérico com sufixos K/M/B/T/Qd/Qi/Sx — sempre grava number */
+function numField(label, obj, key, opts={}) {
+  const f = el('div','fld');
+  f.appendChild(el('label',null,esc(label)));
+  const i = el('input'); i.value = obj[key]==null?'':grp(obj[key]);
+  if (opts.readonly) i.readOnly = true;
+  const h = el('div','hint');
+  const upd = ()=>{
+    try {
+      const n = parseNum(i.value.replace(/\./g,'').replace(/\s/g,''));
+      i.classList.remove('bad');
+      h.textContent = grp(n)+'  ·  '+fmt(n);
+      h.className='hint';
+      return n;
+    } catch(e) { i.classList.add('bad'); h.textContent=e.message; h.className='hint err'; return null; }
+  };
+  i.oninput = ()=>{ const n=upd(); if(n!==null){ obj[key]=n; opts.onchange&&opts.onchange(n); refreshDirty(); } };
+  i.onblur = ()=>{ if(obj[key]!=null) i.value = grp(obj[key]); };
+  upd();
+  f.appendChild(i); f.appendChild(h);
+  f._input = i; f._sync = ()=>{ i.value = obj[key]==null?'':grp(obj[key]); upd(); };
+  return f;
+}
+
+function txtField(label, obj, key, opts={}) {
+  const f = el('div','fld');
+  f.appendChild(el('label',null,esc(label)));
+  const i = el(opts.area?'textarea':'input');
+  if (opts.list) i.setAttribute('list', opts.list);
+  if (opts.placeholder) i.placeholder = opts.placeholder;
+  i.value = obj[key]==null?'':obj[key];
+  const wrap = opts.clear ? el('div','inline') : null;
+  i.oninput = ()=>{ obj[key]=i.value; opts.onchange&&opts.onchange(i.value); refreshDirty(); };
+  if (wrap) {
+    wrap.appendChild(i);
+    const x = el('button','ed-btn mini','✕');
+    x.title = 'Remover o campo por completo';
+    x.onclick = ()=>{ delete obj[key]; refreshDirty(); renderForm(); };
+    wrap.appendChild(x);
+    f.appendChild(wrap);
+  } else f.appendChild(i);
+  if (opts.hint) f.appendChild(el('div','hint',opts.hint));
+  return f;
+}
+
+/** lista dinâmica de sub-registros */
+function chipList(arr, cols, mk, opts={}) {
+  const box = el('div','chips');
+  const draw = ()=>{
+    box.innerHTML='';
+    arr.forEach((item,idx)=>{
+      const c = el('div','chip'); c.style.gridTemplateColumns = cols;
+      mk(c, item, idx);
+      const x = el('button','x','✕');
+      x.onclick = ()=>{ arr.splice(idx,1); refreshDirty(); draw(); opts.onchange&&opts.onchange(); };
+      c.appendChild(x);
+      box.appendChild(c);
+    });
+    const add = el('button','ed-btn mini','+ '+(opts.addLabel||'adicionar'));
+    add.onclick = ()=>{ arr.push(opts.blank?opts.blank():{}); refreshDirty(); draw(); opts.onchange&&opts.onchange(); };
+    box.appendChild(add);
+  };
+  draw();
+  return box;
+}
+
+/** input de nome de personagem com validação ✓/✗ */
+function charInput(obj, key) {
+  const i = el('input'); i.setAttribute('list','dl-chars'); i.value = obj[key]||'';
+  const mark = el('span','ok-mark');
+  const upd = ()=>{ const ok = !!charByName(i.value); mark.textContent = i.value ? (ok?'✓':'✗') : '';
+                    mark.style.color = ok?'#5d9':'#f88'; };
+  i.oninput = ()=>{ obj[key]=i.value; upd(); refreshDirty(); };
+  upd();
+  return [i, mark];
+}
+
+/* ═════════════════════════════════════════ formulário ══════════════════════ */
+function renderForm() {
+  const box = $('#ed-form'); box.innerHTML='';
+  if (S.sel===null) { box.appendChild(el('div','empty','Selecione um item à esquerda, ou clique em <b>+ Novo</b>.')); return; }
+  const rec = recOf(S.tab, S.sel);
+  if (!rec) { box.appendChild(el('div','empty','Registro não encontrado.')); return; }
+  const r = isNew(S.sel) ? rec : editable(S.tab, S.sel);
+
+  const head = el('div','fsec');
+  const h = el('h3', null, esc(r[NAMEF[S.tab]]||'(novo)') + (isNew(S.sel)?' <span class="pill ok">novo</span>':' <span class="pill">#'+S.sel+'</span>'));
+  head.appendChild(h);
+  const acts = el('div','inline');
+  if (!isNew(S.sel)) {
+    const dk = keyOf(S.tab,S.sel);
+    const b = el('button','ed-btn danger mini', S.del.has(dk)?'Cancelar exclusão':'Excluir');
+    b.onclick = ()=>{ S.del.has(dk)?S.del.delete(dk):S.del.add(dk); refreshDirty(); renderList(); renderForm(); };
+    acts.appendChild(b);
+    if (S.del.has(dk)) acts.appendChild(el('span','hint err','Será excluído ao salvar'
+      + (S.tab==='char'?' (as transformações vão junto).':'.')));
+  }
+  head.appendChild(acts);
+  box.appendChild(head);
+
+  if (S.tab==='char') formChar(box, r);
+  else if (S.tab==='trans') formTrans(box, r);
+  else if (S.tab==='tec') formTec(box, r);
+  else if (S.tab==='mundo') formMundo(box, r);
+}
+
+/* ───────────────────────────── PERSONAGEM ───────────────────────────── */
+function formChar(box, r) {
+  const s1 = el('div','fsec'); s1.appendChild(el('h3',null,'Identidade'));
+  const g1 = el('div','grid2');
+  g1.appendChild(txtField('Nome', r, 'name', {onchange:()=>{renderList(); fillDatalists();}}));
+  g1.appendChild(txtField('Raça', r, 'raca', {list:'dl-racas',
+    hint: S.meta.RACE_ALIASES[r.raca] ? 'normaliza para: '+S.meta.RACE_ALIASES[r.raca] : ''}));
+  g1.appendChild(txtField('Planeta', r, 'planeta', {list:'dl-planetas'}));
+  g1.appendChild(txtField('Saga (texto livre)', r, 'saga', {list:'dl-sagas'}));
+  g1.appendChild(txtField('Afiliação', r, 'afiliacao', {list:'dl-afil'}));
+  const stf = txtField('Status', r, 'status', {list:'dl-cstatus', clear:true,
+    hint:'✕ remove o campo de vez (o db_tool set não consegue fazer isso).'});
+  g1.appendChild(stf);
+  s1.appendChild(g1);
+  const bio = txtField('Bio', r, 'bio', {area:true}); bio.style.marginTop='10px';
+  s1.appendChild(bio);
+  box.appendChild(s1);
+
+  /* ── stats ── */
+  const s2 = el('div','fsec'); s2.appendChild(el('h3',null,'Poder de combate'));
+  const forms = allOf('trans').filter(t=>t.personagemId===r.id && !S.del.has(keyOf('trans',t.id)));
+  const maxMult = forms.length ? Math.max(...forms.map(t=>Number(t.multiplicador)||1), 1) : 1;
+  const kiMaxCalc = ()=> Math.round((Number(r.kiBase)||0) * maxMult);
+
+  const g2 = el('div','grid4');
+  let kiF, kiMaxF;
+  const syncKi = ()=>{ if (kiF) kiF._sync(); if (kiMaxF) kiMaxF._sync(); };
+  const pF = numField('Poder', r, 'poder', {onchange:(n)=>{
+      if (lock.checked) { r.kiBase = n; }
+      r.kiMax = kiMaxCalc(); syncKi();
+  }});
+  g2.appendChild(pF);
+  g2.appendChild(numField('Velocidade', r, 'velocidade'));
+  g2.appendChild(numField('Resistência', r, 'resistencia'));
+  g2.appendChild(numField('Técnica', r, 'tecnica'));
+  s2.appendChild(g2);
+
+  const g3 = el('div','grid2'); g3.style.marginTop='10px';
+  kiF = numField('Ki Base', r, 'kiBase', {onchange:()=>{ r.kiMax = kiMaxCalc(); syncKi(); }});
+  const lockWrap = el('div','inline');
+  const lock = el('input'); lock.type='checkbox'; lock.checked = (r.kiBase===r.poder);
+  lock.id='lockki';
+  lock.onchange = ()=>{ if(lock.checked){ r.kiBase = r.poder; r.kiMax = kiMaxCalc(); syncKi(); refreshDirty(); } };
+  const lbl = el('label',null,' travar Ki Base = Poder'); lbl.style.fontSize='10.5px';
+  lbl.style.textTransform='none'; lbl.style.letterSpacing='0'; lbl.htmlFor='lockki';
+  lockWrap.appendChild(lock); lockWrap.appendChild(lbl);
+  kiF.appendChild(lockWrap);
+  g3.appendChild(kiF);
+
+  kiMaxF = numField('Ki Máximo (calculado)', r, 'kiMax', {readonly:true});
+  const kmHint = el('div','hint');
+  const upKm = ()=>{ const c = kiMaxCalc();
+    if (r.kiMax !== c) { kmHint.className='hint warn'; kmHint.textContent = 'armazenado '+fmt(r.kiMax)+' → será gravado '+fmt(c); }
+    else { kmHint.className='hint good'; kmHint.textContent = 'kiBase × '+maxMult+' (maior multiplicador) ✓'; } };
+  upKm(); kiMaxF.appendChild(kmHint);
+  g3.appendChild(kiMaxF);
+  s2.appendChild(g3);
+  box.appendChild(s2);
+
+  /* ── técnicas ── */
+  const s3 = el('div','fsec'); s3.appendChild(el('h3',null,'Técnicas'));
+  r.tecnicas = r.tecnicas || [];
+  s3.appendChild(chipList(r.tecnicas, '1fr 190px 14px 24px', (c,item)=>{
+    const n = el('input'); n.setAttribute('list','dl-tecnomes'); n.value=item.nome||'';
+    const t = el('input'); t.setAttribute('list','dl-tectipos'); t.value=item.tipo||'';
+    const mk = el('span','ok-mark');
+    const upd = ()=>{ const ok = S.meta.tecNomes.includes(n.value);
+      mk.textContent = n.value?(ok?'✓':'⚠'):''; mk.style.color = ok?'#5d9':'#e0a33c';
+      mk.title = ok?'existe no catálogo global':'não existe em Técnicas — será só texto aqui'; };
+    n.oninput=()=>{item.nome=n.value; upd(); refreshDirty();};
+    t.oninput=()=>{item.tipo=t.value; refreshDirty();};
+    upd(); c.appendChild(n); c.appendChild(t); c.appendChild(mk);
+  }, {addLabel:'técnica', blank:()=>({nome:'',tipo:'Diversos'})}));
+  box.appendChild(s3);
+
+  /* ── histórico por época ── */
+  const s4 = el('div','fsec'); s4.appendChild(el('h3',null,'Histórico por época'));
+  s4.appendChild(el('div','banner info',
+    'Cada entrada é uma <b>versão</b> do personagem. <code>era</code> aceita rótulos de saga '
+    + '(<i>Saga Cell (Z)</i>…) <b>ou</b> rótulos livres de versão (<i>Criança</i>, <i>Adolescente</i>). '
+    + 'O Comparador e a ficha usam isso para trocar os stats por época.'));
+  r.historico = r.historico || [];
+  const histWarn = el('div','hint');
+  const upHist = ()=>{
+    if (!r.historico.length) { histWarn.textContent=''; return; }
+    const hit = r.historico.some(h=>Number(h.poder)===Number(r.poder));
+    histWarn.className = 'hint '+(hit?'good':'warn');
+    histWarn.textContent = hit ? 'uma das épocas bate com o poder de topo (pico atual) ✓'
+      : 'nenhuma época tem poder igual ao topo ('+fmt(r.poder)+') — a ficha mostrará "Pico atual" como opção extra';
+  };
+  s4.appendChild(chipList(r.historico, '1fr 150px 120px 24px', (c,item)=>{
+    const e = el('input'); e.setAttribute('list','dl-eras'); e.value=item.era||''; e.placeholder='época/versão';
+    const p = el('input'); p.value = item.poder==null?'':grp(item.poder); p.placeholder='poder';
+    const st = el('input'); st.setAttribute('list','dl-cstatus'); st.value=item.status||''; st.placeholder='status (opcional)';
+    e.oninput=()=>{item.era=e.value; refreshDirty();};
+    p.oninput=()=>{ try{ item.poder=parseNum(p.value.replace(/\./g,'')); p.classList.remove('bad'); }
+                    catch(_){ p.classList.add('bad'); } upHist(); refreshDirty(); };
+    p.onblur=()=>{ if(item.poder!=null) p.value=grp(item.poder); };
+    st.oninput=()=>{ if(st.value) item.status=st.value; else delete item.status; refreshDirty(); };
+    c.appendChild(e); c.appendChild(p); c.appendChild(st);
+  }, {addLabel:'época', blank:()=>({era:'',poder:0}), onchange:upHist}));
+  upHist(); s4.appendChild(histWarn);
+  box.appendChild(s4);
+
+  /* ── filtros de saga ── */
+  const s5 = el('div','fsec'); s5.appendChild(el('h3',null,'Filtros de saga'));
+  s5.appendChild(el('div','hint','Define em quais categorias o personagem aparece em Personagens.html e Busca.html.'));
+  const sg = el('div','sagagrid'); sg.style.marginTop='8px';
+  for (const label of S.filters.order) {
+    const custom = S.filters.custom.includes(label);
+    const names = S.filterDraft[label] || S.filters.arcs[label] || [];
+    const on = !custom && names.includes(r.name);
+    const w = el('label','sagachk'+(on?' on':'')+(custom?' locked':''));
+    const cb = el('input'); cb.type='checkbox'; cb.checked=on; cb.disabled=custom || !r.name;
+    cb.onchange = ()=>{
+      const cur = (S.filterDraft[label] || S.filters.arcs[label] || []).slice();
+      const i = cur.indexOf(r.name);
+      if (cb.checked && i<0) cur.push(r.name);
+      if (!cb.checked && i>=0) cur.splice(i,1);
+      const orig = S.filters.arcs[label] || [];
+      if (JSON.stringify(cur)===JSON.stringify(orig)) delete S.filterDraft[label];
+      else S.filterDraft[label] = cur;
+      refreshDirty(); renderForm();
+    };
+    w.appendChild(cb);
+    w.appendChild(el('span',null,esc(label)+(custom?' 🔒':'')));
+    if (custom) w.title = 'Predicado customizado em filters.js — edite à mão.';
+    sg.appendChild(w);
+  }
+  s5.appendChild(sg);
+  box.appendChild(s5);
+
+  /* ── imagem ── */
+  const s6 = el('div','fsec'); s6.appendChild(el('h3',null,'Imagem'));
+  s6.appendChild(imageWidget('chars', r.name, 'IMG_MAP', 'IMG_POS_MAP'));
+  box.appendChild(s6);
+
+  /* ── transformações do personagem ── */
+  const s7 = el('div','fsec'); s7.appendChild(el('h3',null,'Transformações'));
+  const hasBase = forms.some(t=>(Number(t.multiplicador)||1)===1);
+  if (forms.length && !hasBase)
+    s7.appendChild(el('div','banner warn','⚠ Este personagem tem formas mas <b>nenhuma forma base (×1)</b>. '
+      + 'O Comparador mostraria o personagem já transformado. Crie uma forma "Base".'));
+  if (forms.length) {
+    const tb = el('table','tbl');
+    tb.innerHTML = '<tr><th>Forma</th><th>Mult</th><th>Época</th><th>Poder na forma</th></tr>';
+    for (const t of forms.slice().sort((a,b)=>rankT(a)-rankT(b) || (a.id>b.id?1:-1))) {
+      const tr = el('tr','clickable');
+      const p = t.statsAbs ? t.statsAbs.poder : (Number(r.poder)||0)*(Number(t.multiplicador)||1);
+      tr.innerHTML = `<td>${esc(t.nome)}</td><td>${t.statsAbs?'—':'×'+t.multiplicador}</td>`
+        + `<td>${esc(t.eras?('só: '+t.eras.join(', ')):(t.eraDesbloqueio||'—'))}</td><td>${fmt(p)}</td>`;
+      tr.onclick = ()=>{ S.tab='trans'; S.sel=t.id; renderRail(); renderList(); renderForm(); };
+      tb.appendChild(tr);
+    }
+    s7.appendChild(tb);
+  } else s7.appendChild(el('div','hint','Nenhuma transformação.'));
+  const nb = el('button','ed-btn mini','+ Nova forma para este personagem');
+  nb.style.marginTop='8px';
+  nb.onclick = ()=>{ newRecord('trans', {personagemId: r.id}); };
+  s7.appendChild(nb);
+  box.appendChild(s7);
+}
+function rankT(t){ return /^base\b/i.test(t.nome||'') ? 0 : ((Number(t.multiplicador)||1)===1 ? 1 : 2); }
+
+/* ───────────────────────────── TRANSFORMAÇÃO ───────────────────────────── */
+function formTrans(box, r) {
+  const own = r.personagemId!=null ? recOf('char', r.personagemId) : null;
+
+  const s1 = el('div','fsec'); s1.appendChild(el('h3',null,'Básico'));
+  const g = el('div','grid2');
+  /* personagem */
+  const pf = el('div','fld'); pf.appendChild(el('label',null,'Personagem'));
+  const pw = el('div','inline');
+  const pi = el('input'); pi.setAttribute('list','dl-chars'); pi.value = own?own.name:'';
+  const pm = el('span','ok-mark');
+  const upP = ()=>{ const c = charByName(pi.value); pm.textContent = pi.value?(c?'✓':'✗'):'';
+    pm.style.color = c?'#5d9':'#f88'; };
+  pi.oninput = ()=>{ const c = charByName(pi.value); if (c) r.personagemId = c.id; upP(); refreshDirty(); renderList(); };
+  upP(); pw.appendChild(pi); pw.appendChild(pm); pf.appendChild(pw);
+  if (own) pf.appendChild(el('div','hint','poder base: '+fmt(own.poder)));
+  g.appendChild(pf);
+  g.appendChild(txtField('Nome da forma', r, 'nome', {onchange:()=>renderList()}));
+  s1.appendChild(g);
+
+  const g2 = el('div','grid2'); g2.style.marginTop='10px';
+  const multF = numField('Multiplicador', r, 'multiplicador', {onchange:()=>{ upImpact(); }});
+  const impact = el('div','hint');
+  const upImpact = ()=>{
+    if (!own) { impact.textContent=''; return; }
+    if (r.statsAbs) { impact.className='hint'; impact.textContent='forma de stats absolutos — o multiplicador só afeta o gating e o kiMax'; return; }
+    const others = allOf('trans').filter(t=>t.personagemId===own.id && t.id!==r.id).map(t=>Number(t.multiplicador)||1);
+    const otherMax = others.length?Math.max(...others,1):1;
+    const mine = Number(r.multiplicador)||1;
+    const poder = (Number(own.poder)||0)*mine;
+    if (mine > otherMax) { impact.className='hint warn';
+      impact.textContent = 'poder na forma '+fmt(poder)+' · vira o novo máximo: kiMax de '+own.name+' → '+fmt((Number(own.kiBase)||0)*mine); }
+    else { impact.className='hint'; impact.textContent='poder na forma '+fmt(poder)+' · sem impacto no kiMax (máximo continua ×'+otherMax+')'; }
+  };
+  upImpact(); multF.appendChild(impact);
+  g2.appendChild(multF);
+  g2.appendChild(txtField('Status', r, 'status', {list:'dl-tstatus'}));
+  s1.appendChild(g2);
+  s1.appendChild(txtField('Descrição', r, 'descricao', {area:true}));
+  if (/^base\b/i.test(r.nome||''))
+    s1.appendChild(el('div','banner info','Formas com nome começando em "Base" são <b>ocultadas</b> na aba Transformações do site e usam o retrato do personagem.'));
+  box.appendChild(s1);
+
+  /* ── gating por época ── */
+  const s2 = el('div','fsec'); s2.appendChild(el('h3',null,'Disponibilidade por época'));
+  const gf = el('div','fld'); gf.appendChild(el('label',null,'Época de desbloqueio (cumulativa)'));
+  const sel = el('select');
+  sel.innerHTML = '<option value="">(nenhuma — sempre disponível)</option>' +
+    S.meta.ERA_ORDER.map(e=>`<option value="${esc(e)}" ${r.eraDesbloqueio===e?'selected':''}>${esc(e)}</option>`).join('');
+  sel.onchange = ()=>{ if(sel.value) r.eraDesbloqueio=sel.value; else delete r.eraDesbloqueio;
+                       refreshDirty(); renderForm(); };
+  gf.appendChild(sel);
+  if (r.eraDesbloqueio) gf.appendChild(el('div','hint','ramo: <b>'+esc(S.meta.ERA_BRANCH[r.eraDesbloqueio]||'trunk')
+    +'</b> — formas de um ramo só aparecem em épocas do mesmo ramo (GT não herda Super, etc.)'));
+  s2.appendChild(gf);
+
+  const ef = el('div','fld'); ef.style.marginTop='10px';
+  ef.appendChild(el('label',null,'Épocas exatas (whitelist)'));
+  if (r.eras && r.eras.length)
+    ef.appendChild(el('div','banner warn','<b>Whitelist exata ativa</b>: sobrepõe a época de desbloqueio e a forma '
+      + '<b>nunca</b> aparece em "Pico atual". Use para formas transitórias (Kaioken).'));
+  const strip = el('div','eras-strip');
+  for (const e of S.meta.ERA_ORDER) {
+    const on = (r.eras||[]).includes(e);
+    const t = el('button','era-tag'+(on?' on':''), esc(e));
+    t.onclick = ()=>{
+      let a = (r.eras||[]).slice(); const i=a.indexOf(e);
+      if (i<0) a.push(e); else a.splice(i,1);
+      if (a.length) r.eras = a; else delete r.eras;
+      refreshDirty(); renderForm();
+    };
+    strip.appendChild(t);
+  }
+  ef.appendChild(strip);
+  s2.appendChild(ef);
+
+  if (own) {
+    const prev = el('div','fld'); prev.style.marginTop='10px';
+    prev.appendChild(el('label',null,'Prévia: em quais épocas esta forma aparece'));
+    const ps = el('div','eras-strip');
+    for (const e of ['(Pico atual)'].concat(S.meta.ERA_ORDER)) {
+      const era = e==='(Pico atual)' ? '' : e;
+      const ok = transfAvailable(r, era);
+      ps.appendChild(el('span','era-tag'+(ok?' on':''), (ok?'✓ ':'✗ ')+esc(e)));
+    }
+    prev.appendChild(ps);
+    s2.appendChild(prev);
+  }
+  box.appendChild(s2);
+
+  /* ── avançado ── */
+  const s3 = el('div','fsec'); s3.appendChild(el('h3',null,'Avançado'));
+
+  const dM = el('details','adv'); dM.open = !!r.mults;
+  dM.appendChild(el('summary',null,'Multiplicadores por stat (mults)' + (r.mults?' — ativo':'')));
+  dM.appendChild(el('div','hint','Por padrão o multiplicador afeta poder/velocidade/resistência e técnica fica ×1. Aqui você sobrescreve por stat.'));
+  const gm = el('div','grid4'); gm.style.marginTop='8px';
+  for (const k of ['poder','velocidade','resistencia','tecnica']) {
+    const holder = r.mults || {};
+    const f = el('div','fld'); f.appendChild(el('label',null,k));
+    const i = el('input'); i.value = holder[k]==null?'':holder[k]; i.placeholder='herda';
+    i.oninput = ()=>{
+      r.mults = r.mults || {};
+      if (i.value.trim()==='') delete r.mults[k];
+      else { try { r.mults[k]=parseNum(i.value); i.classList.remove('bad'); } catch(_){ i.classList.add('bad'); } }
+      if (!Object.keys(r.mults).length) delete r.mults;
+      refreshDirty();
+    };
+    f.appendChild(i); gm.appendChild(f);
+  }
+  dM.appendChild(gm);
+  s3.appendChild(dM);
+
+  const dA = el('details','adv'); dA.open = !!r.statsAbs; dA.style.marginTop='8px';
+  dA.appendChild(el('summary',null,'Stats absolutos (statsAbs)' + (r.statsAbs?' — ativo':'')));
+  dA.appendChild(el('div','banner info','Valores <b>finais absolutos</b>: o Comparador usa direto e ignora poder×multiplicador. '
+    + 'É assim que funcionam as formas <b>Mini</b> de Daima.'));
+  if (r.mults && r.statsAbs) dA.appendChild(el('div','banner warn','⚠ mults e statsAbs juntos: statsAbs vence, mults é ignorado.'));
+  const ga = el('div','grid4');
+  for (const k of ['poder','velocidade','resistencia','tecnica']) {
+    const f = el('div','fld'); f.appendChild(el('label',null,k));
+    const i = el('input'); i.value = (r.statsAbs&&r.statsAbs[k]!=null)?grp(r.statsAbs[k]):''; i.placeholder='—';
+    i.oninput = ()=>{
+      r.statsAbs = r.statsAbs || {};
+      if (i.value.trim()==='') delete r.statsAbs[k];
+      else { try { r.statsAbs[k]=parseNum(i.value.replace(/\./g,'')); i.classList.remove('bad'); } catch(_){ i.classList.add('bad'); } }
+      if (!Object.keys(r.statsAbs).length) delete r.statsAbs;
+      refreshDirty();
+    };
+    f.appendChild(i); ga.appendChild(f);
+  }
+  dA.appendChild(ga);
+  s3.appendChild(dA);
+  box.appendChild(s3);
+
+  /* ── imagem ── */
+  const s4 = el('div','fsec'); s4.appendChild(el('h3',null,'Imagem'));
+  const ib = el('div','inline');
+  const cb = el('input'); cb.type='checkbox'; cb.checked = !!r.imgBase; cb.id='imgbase';
+  cb.onchange = ()=>{ if(cb.checked) r.imgBase=true; else delete r.imgBase; refreshDirty(); renderForm(); };
+  const cl = el('label',null,' usar o retrato do personagem (imgBase)');
+  cl.style.fontSize='11.5px'; cl.style.textTransform='none'; cl.style.letterSpacing='0'; cl.htmlFor='imgbase';
+  ib.appendChild(cb); ib.appendChild(cl);
+  s4.appendChild(ib);
+  if (r.imgBase || /^base\b/i.test(r.nome||'')) {
+    s4.appendChild(el('div','hint','Esta forma espelha a imagem do personagem — não precisa de arte própria.'));
+  } else if (isNew(S.sel)) {
+    s4.appendChild(el('div','hint','Salve a forma primeiro para poder associar uma imagem (o mapa usa o id).'));
+  } else {
+    s4.appendChild(imageWidget('trans', r.id, 'TRANS_IMG_MAP', 'TRANS_POS_MAP'));
+  }
+  box.appendChild(s4);
+}
+
+/** espelha transfAvailable do Comparador */
+function transfAvailable(t, era) {
+  if (t.eras && t.eras.length) return !!era && t.eras.includes(era);
+  if ((Number(t.multiplicador)||1) === 1) return true;
+  if (!t.eraDesbloqueio) return true;
+  const br = l => S.meta.ERA_BRANCH[l] || 'trunk';
+  const ix = l => { const i = S.meta.ERA_ORDER.indexOf(l); return i<0?999:i; };
+  if (!era) return br(t.eraDesbloqueio) !== 'filmez';
+  const bU = br(t.eraDesbloqueio), bE = br(era);
+  if (bU === 'trunk') return ix(t.eraDesbloqueio) <= ix(era);
+  return bU === bE && ix(t.eraDesbloqueio) <= ix(era);
+}
+
+/* ───────────────────────────── TÉCNICA / MUNDO ───────────────────────────── */
+function formTec(box, r) {
+  const s = el('div','fsec'); s.appendChild(el('h3',null,'Técnica'));
+  const g = el('div','grid2');
+  g.appendChild(txtField('Nome', r, 'nome', {onchange:()=>renderList()}));
+  g.appendChild(txtField('Tipo', r, 'tipo', {list:'dl-tectipos'}));
+  s.appendChild(g);
+  s.appendChild(txtField('Descrição', r, 'descricao', {area:true}));
+  box.appendChild(s);
+  const s2 = el('div','fsec'); s2.appendChild(el('h3',null,'Usuários'));
+  s2.appendChild(el('div','hint','Nomes exatos de personagens. ✗ = nome órfão (não existe no db.js).'));
+  r.usuarios = r.usuarios || [];
+  s2.appendChild(nameListWidget(r.usuarios, 'usuário'));
+  box.appendChild(s2);
+}
+function formMundo(box, r) {
+  const s = el('div','fsec'); s.appendChild(el('h3',null,'Mundo'));
+  const g = el('div','grid2');
+  g.appendChild(txtField('Nome', r, 'nome', {onchange:()=>renderList()}));
+  g.appendChild(txtField('Tipo', r, 'tipo', {list:'dl-mundotipos',
+    hint:/^Universo/i.test(r.tipo||'')?'tipos que começam com "Universo" usam object-fit: contain no site':''}));
+  g.appendChild(txtField('População (texto)', r, 'populacao'));
+  g.appendChild(txtField('Status', r, 'status'));
+  g.appendChild(txtField('Saga de estreia', r, 'sagaEstreia', {list:'dl-sagas'}));
+  s.appendChild(g);
+  s.appendChild(txtField('Descrição', r, 'descricao', {area:true}));
+  box.appendChild(s);
+  const s2 = el('div','fsec'); s2.appendChild(el('h3',null,'Habitantes'));
+  r.habitantes = r.habitantes || [];
+  s2.appendChild(nameListWidget(r.habitantes, 'habitante'));
+  box.appendChild(s2);
+  if (!isNew(S.sel)) {
+    const s3 = el('div','fsec'); s3.appendChild(el('h3',null,'Imagem'));
+    s3.appendChild(imageWidget('worlds', r.id, 'MUNDO_IMG_MAP', null));
+    box.appendChild(s3);
+  }
+}
+/** lista de nomes de personagem (array de strings) */
+function nameListWidget(arr, label) {
+  const box = el('div','chips');
+  const draw = ()=>{
+    box.innerHTML='';
+    arr.forEach((nm,idx)=>{
+      const c = el('div','chip'); c.style.gridTemplateColumns='1fr 14px 24px';
+      const i = el('input'); i.setAttribute('list','dl-chars'); i.value = nm;
+      const mk = el('span','ok-mark');
+      const upd = ()=>{ const ok=!!charByName(i.value); mk.textContent=i.value?(ok?'✓':'✗'):'';
+        mk.style.color = ok?'#5d9':'#f88'; };
+      i.oninput = ()=>{ arr[idx]=i.value; upd(); refreshDirty(); };
+      upd();
+      const x = el('button','x','✕'); x.onclick=()=>{ arr.splice(idx,1); refreshDirty(); draw(); };
+      c.appendChild(i); c.appendChild(mk); c.appendChild(x);
+      box.appendChild(c);
+    });
+    const add = el('button','ed-btn mini','+ '+label);
+    add.onclick=()=>{ arr.push(''); refreshDirty(); draw(); };
+    box.appendChild(add);
+  };
+  draw(); return box;
+}
+
+/* ═══════════════════════════════════════ imagens ══════════════════════════ */
+const SCOPE_DIR = {chars:'images', trans:'images/transformations', worlds:'images/worlds'};
+function currentImg(mapName, key) {
+  const dm = S.mapDraft.upserts[mapName] || {};
+  if (key in dm) return dm[key];
+  const del = S.mapDraft.deletes[mapName] || [];
+  if (del.includes(key) || del.includes(String(key))) return null;
+  const m = S.maps[mapName] || {};
+  return m[key] != null ? m[key] : (m[String(key)] != null ? m[String(key)] : null);
+}
+function setMap(mapName, key, val) {
+  S.mapDraft.upserts[mapName] = S.mapDraft.upserts[mapName] || {};
+  S.mapDraft.upserts[mapName][key] = val;
+  refreshDirty();
+}
+function imageWidget(scope, key, mapName, posMap) {
+  const box = el('div','imgbox');
+  if (key==null || key==='') { box.appendChild(el('div','hint','Defina o nome/id primeiro.')); return box; }
+  const file = currentImg(mapName, key);
+  const prev = el('div','imprev imgprev');
+  const pos = posMap ? currentImg(posMap, key) : null;
+  if (file) {
+    const im = el('img'); im.src = SCOPE_DIR[scope]+'/'+file;
+    im.style.objectPosition = pos || 'center 10%';
+    im.onerror = ()=>{ prev.innerHTML='arquivo não encontrado'; };
+    prev.appendChild(im);
+  } else prev.textContent = 'sem imagem';
+  box.appendChild(prev);
+
+  const right = el('div'); right.style.flex='1';
+  right.appendChild(el('div','hint', file?('arquivo: <b>'+esc(file)+'</b>'):'nenhuma imagem associada'));
+  const acts = el('div','inline'); acts.style.marginTop='7px';
+  const bpick = el('button','ed-btn mini','Escolher existente');
+  bpick.onclick = ()=>openPicker(scope, f=>{ setMap(mapName, key, f); renderForm(); });
+  acts.appendChild(bpick);
+  const bup = el('button','ed-btn mini','Enviar arquivo');
+  bup.onclick = ()=>uploadImage(scope, key, mapName);
+  acts.appendChild(bup);
+  if (file) {
+    const brm = el('button','ed-btn mini danger','Remover');
+    brm.onclick = ()=>{
+      S.mapDraft.deletes[mapName] = S.mapDraft.deletes[mapName]||[];
+      if (!S.mapDraft.deletes[mapName].includes(key)) S.mapDraft.deletes[mapName].push(key);
+      if (S.mapDraft.upserts[mapName]) delete S.mapDraft.upserts[mapName][key];
+      refreshDirty(); renderForm();
+    };
+    acts.appendChild(brm);
+  }
+  right.appendChild(acts);
+
+  if (posMap) {
+    right.appendChild(el('div','hint','Enquadramento (object-position)')).style.marginTop='9px';
+    const pg = el('div','posgrid');
+    const OPTS = [['left top','↖'],['center top','↑'],['right top','↗'],
+                  ['left center','←'],['center center','•'],['right center','→'],
+                  ['left bottom','↙'],['center bottom','↓'],['right bottom','↘']];
+    for (const [v,g] of OPTS) {
+      const b = el('button', (pos===v?'on':''), g); b.title=v;
+      b.onclick = ()=>{ setMap(posMap, key, v); renderForm(); };
+      pg.appendChild(b);
+    }
+    right.appendChild(pg);
+    const pi = el('input'); pi.placeholder='ex.: center 10%'; pi.value = pos||'';
+    pi.style.marginTop='6px'; pi.style.fontSize='11px';
+    pi.onchange = ()=>{ if(pi.value.trim()) setMap(posMap,key,pi.value.trim()); renderForm(); };
+    right.appendChild(pi);
+  }
+  box.appendChild(right);
+  return box;
+}
+
+async function openPicker(scope, cb) {
+  const j = await api('/api/images?scope='+scope);
+  const p = $('#picker'), inn = $('#picker-in');
+  inn.innerHTML = '<h3 style="font-family:Bebas Neue;letter-spacing:2px;margin:0 0 10px">'
+    + 'Imagens · '+esc(SCOPE_DIR[scope])+' <span class="hint">('+j.images.length+')</span></h3>'
+    + '<input class="search" id="pq" placeholder="filtrar…" style="width:100%;background:#0F0F0F;border:1px solid #2a2a2a;color:#E0E0E0;border-radius:5px;padding:8px 10px;margin-bottom:10px">';
+  const grid = el('div','picker-grid');
+  const draw = (flt)=>{
+    grid.innerHTML='';
+    for (const im of j.images) {
+      if (flt && !im.file.toLowerCase().includes(flt)) continue;
+      const d = el('div','pick'+(im.mappedTo.length?' used':''));
+      d.innerHTML = `<img src="${SCOPE_DIR[scope]}/${esc(im.file)}" loading="lazy"><div class="nm">${esc(im.file)}</div>`;
+      d.title = im.mappedTo.length ? ('já usada por: '+im.mappedTo.join(', ')) : 'não usada';
+      d.onclick = ()=>{ p.classList.remove('open'); cb(im.file); };
+      grid.appendChild(d);
+    }
+  };
+  draw('');
+  inn.appendChild(grid);
+  const close = el('button','ed-btn','Fechar'); close.style.marginTop='12px';
+  close.onclick = ()=>p.classList.remove('open');
+  inn.appendChild(close);
+  $('#pq').oninput = e=>draw(e.target.value.toLowerCase());
+  p.classList.add('open');
+  p.onclick = e=>{ if(e.target===p) p.classList.remove('open'); };
+}
+
+function uploadImage(scope, key, mapName) {
+  const inp = el('input'); inp.type='file'; inp.accept='image/png,image/jpeg,image/webp,image/gif';
+  inp.onchange = async ()=>{
+    const f = inp.files[0]; if(!f) return;
+    const b64 = await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.readAsDataURL(f); });
+    try {
+      toast('Enviando '+f.name+'…');
+      const j = await api('/api/images/upload', {
+        scope, key, filename:f.name, dataBase64:b64, register:true,
+        slugFrom: (S.tab==='char' ? key : (recOf(S.tab,S.sel)||{}).nome), overwrite:false
+      });
+      S.maps = (await api('/api/maps')).maps;
+      toast('Imagem salva: '+j.file+(j.converted?' (convertida p/ PNG)':''), 'ok');
+      renderForm();
+    } catch(e) {
+      if (e.status===409 && confirm('Já existe "'+(e.data.file||'')+'". Sobrescrever?')) {
+        const j = await api('/api/images/upload', {scope, key, filename:f.name, dataBase64:b64,
+          register:true, overwrite:true});
+        S.maps = (await api('/api/maps')).maps;
+        toast('Imagem sobrescrita: '+j.file,'ok'); renderForm();
+      } else toast('Falhou: '+e.message,'err');
+    }
+  };
+  inp.click();
+}
+
+async function openImageBrowser() {
+  openPicker('chars', f=>toast('Selecionado: '+f));
+}
+
+/* ════════════════════════════════════════ novo registro ═══════════════════ */
+function newRecord(kind, seed={}) {
+  const id = '@n'+(S.newSeq++);
+  const base = {
+    char:  {name:'', raca:'Desconhecido', planeta:'Desconhecido', saga:'Desconhecido',
+            afiliacao:'Independente', poder:0, kiBase:0, kiMax:0, velocidade:0,
+            resistencia:0, tecnica:0, bio:'', tecnicas:[]},
+    trans: {personagemId:null, nome:'', multiplicador:1, descricao:'', status:'Estimado'},
+    tec:   {nome:'', tipo:'Diversos', descricao:'', usuarios:[]},
+    mundo: {nome:'', tipo:'Planeta', descricao:'', populacao:'Desconhecida',
+            status:'Ativo', sagaEstreia:'Desconhecida', habitantes:[]},
+  }[kind];
+  S.draft[keyOf(kind,id)] = Object.assign({id}, base, seed);
+  S.tab = kind; S.sel = id;
+  refreshDirty(); renderRail(); renderList(); renderForm();
+  document.getElementById('ed-body').classList.add('showform');
+}
+
+/* ═══════════════════════════════════════════ salvar ═══════════════════════ */
+function buildPayload() {
+  const ops = [];
+  /* criações primeiro: personagens antes das formas (para resolver @ref) */
+  const news = Object.entries(S.draft).filter(([k])=>k.includes(':@'));
+  const order = {char:0, tec:1, mundo:2, trans:3};
+  news.sort((a,b)=>order[a[0].split(':')[0]] - order[b[0].split(':')[0]]);
+  for (const [k, rec] of news) {
+    const kind = k.split(':')[0];
+    const r = JSON.parse(JSON.stringify(rec));
+    const localId = r.id; delete r.id;
+    if (kind==='trans' && typeof r.personagemId==='string' && r.personagemId.startsWith('@'))
+      r.personagemId = '@'+r.personagemId.slice(1);
+    ops.push({kind, action:'create', key:localId.slice(1), record:r});
+  }
+  /* updates — só o que de fato mudou */
+  for (const k of changedKeys()) {
+    if (k.includes(':@')) continue;
+    const [kind, ids] = k.split(':'); const id = Number(ids);
+    if (S.del.has(k)) continue;
+    ops.push({kind, action:'update', id, record:S.draft[k]});
+  }
+  /* deletes */
+  for (const k of S.del) {
+    const [kind, ids] = k.split(':');
+    ops.push({kind, action:'delete', id:Number(ids)});
+  }
+  const body = {revs:{db:S.db.rev, adapter:S.mapsRev, filters:S.filters.rev}};
+  if (ops.length) body.ops = ops;
+  if (Object.keys(S.filterDraft).length) body.filters = {arcs:S.filterDraft};
+  const hasMaps = Object.keys(S.mapDraft.upserts).some(m=>Object.keys(S.mapDraft.upserts[m]).length)
+               || Object.keys(S.mapDraft.deletes).some(m=>S.mapDraft.deletes[m].length);
+  if (hasMaps) body.maps = S.mapDraft;
+  return body;
+}
+
+async function doSave() {
+  const body = buildPayload();
+  $('#b-save').disabled = true; $('#b-save').textContent = 'Salvando…';
+  try {
+    const j = await api('/api/save', body);
+    S.draft = {}; S.del = new Set(); S.filterDraft = {}; S.mapDraft = {upserts:{},deletes:{}};
+    await loadAll();
+    S.sel = null; renderForm();
+    let msg = 'Salvo.';
+    if (j.recalc && j.recalc.length) msg += ' kiMax recalculado: ' + j.recalc.map(c=>c.name).join(', ') + '.';
+    if (j.reordered) msg += ' Formas reordenadas (base primeiro).';
+    toast(msg + ' Backup: ' + j.backup, 'ok');
+    showValidate(j.validate);
+  } catch(e) {
+    const d = e.data || {};
+    if (d.erros) {
+      showDrawer('<h4 style="color:#f88">Erros — nada foi gravado</h4>' +
+        d.erros.map(x=>`<div class="row">${esc(x)}</div>`).join(''));
+      toast('Validação falhou — nada foi gravado.', 'err');
+    } else if (d.orfaos) {
+      showDrawer('<h4 style="color:#f88">Nomes órfãos nos filtros de saga</h4>' +
+        d.orfaos.map(o=>`<div class="row">${esc(o.label)} → ${esc(o.name)}</div>`).join(''));
+      toast('Nomes órfãos nos filtros.', 'err');
+    } else if (e.status===409) {
+      toast('Os arquivos mudaram fora do editor ('+(d.which||'')+'). Clique em Recarregar.', 'err');
+    } else toast('Erro: '+e.message, 'err');
+  }
+  refreshDirty();
+}
+
+function showValidate(v) {
+  if (!v) return;
+  const p = $('#p-conn');
+  p.textContent = v.ok ? ('válido · '+v.resumo.avisos+' avisos') : (v.resumo.erros+' erros');
+  p.className = 'pill ' + (v.ok?'ok':'err');
+  if (v.erros.length || v.avisos.length) {
+    showDrawer(
+      (v.erros.length?'<h4 style="color:#f88">Erros ('+v.erros.length+')</h4>'
+        + v.erros.map(x=>`<div class="row">${esc(x)}</div>`).join(''):'') +
+      (v.avisos.length?'<h4 style="color:#e0a33c;margin-top:10px">Avisos ('+v.avisos.length+')</h4>'
+        + v.avisos.slice(0,60).map(x=>`<div class="row">${esc(x)}</div>`).join(''):''));
+  } else showDrawer('<h4 style="color:#5d9">Tudo válido — 0 erros, 0 avisos</h4>');
+}
+function showDrawer(html) {
+  const d = $('#ed-drawer');
+  d.innerHTML = html + '<button class="ed-btn mini" style="margin-top:10px" onclick="document.getElementById(\'ed-drawer\').classList.remove(\'open\')">Fechar</button>';
+  d.classList.add('open');
+}
+async function showBackups() {
+  const j = await api('/api/backups');
+  showDrawer('<h4>Backups (' + j.backups.length + ')</h4>' + (j.backups.length
+    ? j.backups.slice(0,25).map(b=>`<div class="row">${esc(b.stamp)} — ${esc((b.files||[]).join(', '))} · ${Math.round(b.bytes/1024)} KB</div>`).join('')
+    : '<div class="row">nenhum ainda</div>'));
+}
+
+/* ═══════════════════════════════════════════ eventos ══════════════════════ */
+$('#q').oninput = e=>{ S.q = e.target.value; renderList(); };
+$('#b-new').onclick = ()=>newRecord(S.tab);
+$('#b-save').onclick = doSave;
+$('#b-validate').onclick = async ()=>{ showValidate(await api('/api/validate')); };
+$('#b-reload').onclick = async ()=>{
+  if (dirtyCount() && !confirm('Descartar '+dirtyCount()+' alteração(ões) pendente(s)?')) return;
+  S.draft={}; S.del=new Set(); S.filterDraft={}; S.mapDraft={upserts:{},deletes:{}};
+  await loadAll(); S.sel=null; renderForm(); refreshDirty(); toast('Recarregado.','ok');
+};
+$('#b-discard').onclick = ()=>{
+  if (!confirm('Descartar '+dirtyCount()+' alteração(ões)?')) return;
+  S.draft={}; S.del=new Set(); S.filterDraft={}; S.mapDraft={upserts:{},deletes:{}};
+  S.sel=null; refreshDirty(); renderList(); renderForm(); toast('Alterações descartadas.');
+};
+window.addEventListener('beforeunload', e=>{ if(dirtyCount()){ e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('keydown', e=>{
+  if ((e.ctrlKey||e.metaKey) && e.key==='s') { e.preventDefault(); if(dirtyCount()) doSave(); }
+});
+
+loadAll().catch(e=>{
+  $('#p-conn').textContent='sem servidor'; $('#p-conn').className='pill err';
+  $('#ed-form').innerHTML = '<div class="empty">Não consegui falar com o servidor.<br><br>'
+    + 'Rode <code>python dev_server.py</code> na pasta do projeto e abra '
+    + '<code>http://localhost:8766/Editor.html</code>.<br><br><span class="hint">'+esc(e.message)+'</span></div>';
+});
+</script>
+</body>
+</html>

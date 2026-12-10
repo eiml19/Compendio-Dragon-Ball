@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compêndio Z — Batalhas Épicas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.page-inner { max-width: 1100px; margin: 0 auto; padding: 48px 32px; }
+@media (max-width: 600px) { .page-inner { padding: 32px 16px; } }
+
+/* Filtros por era */
+.era-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+.era-btn {
+  background: var(--surface); border: 1px solid var(--border); color: #888;
+  padding: 7px 16px; border-radius: 18px; font-size: 11px; cursor: pointer;
+  font-family: 'Inter', sans-serif; transition: all 0.15s;
+}
+.era-btn:hover { border-color: #666; color: #ddd; }
+.era-btn.active { border-color: var(--orange); color: var(--orange); background: rgba(248,91,26,0.08); }
+.battle-search { background: #1a1a1a; border: 1px solid var(--border); border-radius: 4px; padding: 9px 14px; color: var(--text); font-size: 12px; font-family: 'Inter', monospace; min-width: 220px; }
+.battle-search::placeholder { color: #555; }
+
+/* Grid de batalhas */
+.battles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 16px; }
+@media (max-width: 560px) { .battles-grid { grid-template-columns: 1fr; } }
+
+.battle-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  overflow: hidden; transition: border-color 0.2s, transform 0.2s;
+}
+.battle-card:hover { border-color: var(--orange); transform: translateY(-2px); }
+
+.battle-vs { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; background: #0a0a0a; }
+.battle-side { display: flex; justify-content: center; gap: 6px; padding: 14px 8px; }
+.battle-side.lado-b { flex-direction: row-reverse; }
+.battle-fighter { text-align: center; width: 86px; }
+.battle-fighter-img {
+  width: 78px; height: 78px; border-radius: 8px; overflow: hidden; margin: 0 auto 6px;
+  background: #151515; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #222;
+}
+.battle-side.lado-a .battle-fighter-img { border-color: rgba(248,91,26,0.45); }
+.battle-side.lado-b .battle-fighter-img { border-color: rgba(54,163,255,0.45); }
+.battle-fighter-img img { width: 100%; height: 100%; object-fit: cover; }
+.battle-fighter-img .ff { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: #444; }
+.battle-fighter-name { font-size: 9px; color: #bbb; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.battle-vs-label { text-align: center; font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--orange); letter-spacing: 2px; }
+
+.battle-body { padding: 16px 18px; }
+.battle-title { font-family: 'Bebas Neue', sans-serif; font-size: 19px; letter-spacing: 1.5px; color: #fff; margin-bottom: 4px; }
+.battle-era-badge {
+  display: inline-block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 2px 8px; border-radius: 2px; background: rgba(248,91,26,0.1); color: var(--orange); margin-bottom: 8px;
+}
+.battle-desc { font-size: 12px; color: #999; line-height: 1.65; margin: 0 0 14px; }
+.battle-cta {
+  display: inline-block; text-decoration: none; font-size: 11px; color: var(--orange);
+  border: 1px solid var(--orange); border-radius: 4px; padding: 7px 14px;
+  text-transform: uppercase; letter-spacing: 0.06em; transition: background 0.15s;
+}
+.battle-cta:hover { background: rgba(248,91,26,0.12); }
+.no-results { text-align: center; padding: 60px 0; color: #444; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <a href="Compendio Z.html" class="nav-logo">
+    <div class="nav-logo-badge"><span>Z</span></div>
+    <span class="nav-logo-text">Compêndio Z</span>
+  </a>
+  <div class="nav-links">
+    <a href="Personagens.html">Personagens</a>
+    <a href="Transformacoes.html">Transformações</a>
+    <a href="Tecnicas.html">Técnicas</a>
+    <a href="Mundos.html">Mundos</a>
+    <a href="Comparador.html">Comparador</a>
+    <a href="Batalhas.html" class="active">Batalhas</a>
+    <a href="LinhaDoTempo.html">Linha do Tempo</a>
+    <a href="Busca.html"><button class="nav-search-btn" aria-label="Buscar">⌕</button></a>
+  </div>
+</nav>
+
+<div class="page-inner fade-section">
+  <div>
+    <div class="section-label">Confrontos lendários</div>
+    <h1 class="section-title">Batalhas Épicas</h1>
+    <p style="font-size:12px;color:#555;margin-top:4px;font-family:'Inter',monospace"><span id="count">0</span> batalhas catalogadas — canônicas e não-canônicas</p>
+  </div>
+
+  <div class="era-filters" id="era-filters">
+    <input type="text" class="battle-search" id="battle-search" placeholder="Buscar luta ou lutador…" style="margin-right:auto">
+  </div>
+
+  <div class="battles-grid" id="battles-grid"></div>
+  <div id="no-results" class="no-results" style="display:none">Nenhuma batalha encontrada.</div>
+</div>
+
+<div id="super-overlay"><div id="super-text">SUPER SAIYAJIN ★</div></div>
+<div id="konami-hint">↑↑↓↓←→←→BA</div>
+
+<script src="personagens.js"></script>
+<script src="transformacoes.js"></script>
+<script src="tecnicas.js"></script>
+<script src="mundos.js"></script>
+<script src="db.js"></script>
+<script src="db-adapter.js"></script>
+<script src="extras.js"></script>
+<script>
+const charByName = new Map(COMPENDIO_DB.characters.map(c => [c.name, c]));
+const state = { era: '', query: '' };
+
+function fighterHTML(f) {
+  const c = charByName.get(f.char);
+  const media = (c && c.img)
+    ? `<img src="${c.img}" alt="${f.display}" style="object-position:${c.imgPos || 'center 10%'}" loading="lazy" onerror="this.outerHTML='<span class=&quot;ff&quot;>${(f.display[0] || '?')}</span>'">`
+    : `<span class="ff">${f.display[0] || '?'}</span>`;
+  return `<div class="battle-fighter">
+    <a href="Personagens.html?char=${c ? c.id : ''}" style="text-decoration:none" title="${f.display}">
+      <div class="battle-fighter-img">${media}</div>
+      <div class="battle-fighter-name">${f.display}</div>
+    </a>
+  </div>`;
+}
+
+function render() {
+  const grid = document.getElementById('battles-grid');
+  const q = state.query.toLowerCase();
+  const list = BATALHAS.filter(b => {
+    if (state.era && b.era !== state.era) return false;
+    if (q) {
+      const hay = (b.titulo + ' ' + [...b.ladoA, ...b.ladoB].map(f => f.display + ' ' + f.char).join(' ')).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('count').textContent = BATALHAS.length;
+  document.getElementById('no-results').style.display = list.length ? 'none' : 'block';
+
+  grid.innerHTML = list.map(b => {
+    const a0 = charByName.get(b.ladoA[0].char);
+    const b0 = charByName.get(b.ladoB[0].char);
+    const eraParam = b.epoca ? `&era=${encodeURIComponent(b.epoca)}` : '';
+    const cta = (a0 && b0) ? `<a class="battle-cta" href="Comparador.html?a=${a0.id}&b=${b0.id}${eraParam}">⚔ Reviver no Comparador</a>` : '';
+    return `<div class="battle-card">
+      <div class="battle-vs">
+        <div class="battle-side lado-a">${b.ladoA.map(fighterHTML).join('')}</div>
+        <div class="battle-vs-label">VS</div>
+        <div class="battle-side lado-b">${b.ladoB.map(fighterHTML).join('')}</div>
+      </div>
+      <div class="battle-body">
+        <span class="battle-era-badge">${b.era}</span>
+        <div class="battle-title">${b.titulo}</div>
+        <p class="battle-desc">${b.descricao}</p>
+        ${cta}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function initFilters() {
+  const eras = [...new Set(BATALHAS.map(b => b.era))];
+  const wrap = document.getElementById('era-filters');
+  const mk = (label, value) => {
+    const btn = document.createElement('button');
+    btn.className = 'era-btn' + (value === '' ? ' active' : '');
+    btn.textContent = label;
+    btn.addEventListener('click', () => {
+      state.era = value;
+      wrap.querySelectorAll('.era-btn').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+    wrap.appendChild(btn);
+  };
+  mk(`Todas (${BATALHAS.length})`, '');
+  eras.forEach(e => mk(`${e} (${BATALHAS.filter(b => b.era === e).length})`, e));
+}
+
+document.getElementById('battle-search').addEventListener('input', e => { state.query = e.target.value; render(); });
+
+function initFade() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.fade-section:not(.visible)').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) s.classList.add('visible');
+    else obs.observe(s);
+  });
+}
+
+function initKonami() {
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let buf = [];
+  const overlay = document.getElementById('super-overlay'), hint = document.getElementById('konami-hint');
+  document.addEventListener('keydown', e => {
+    buf = [...buf, e.key].slice(-10);
+    if (SEQ.slice(0, buf.length).join(',') === buf.join(',')) hint.classList.add('lit');
+    else hint.classList.remove('lit');
+    if (buf.join(',') === SEQ.join(',')) {
+      overlay.classList.remove('active'); void overlay.offsetWidth;
+      overlay.classList.add('active'); hint.classList.remove('lit'); buf = [];
+      setTimeout(() => overlay.classList.remove('active'), 3000);
+    }
+  });
+}
+
+initFilters();
+render();
+initFade();
+initKonami();
+</script>
+</body>
+</html>

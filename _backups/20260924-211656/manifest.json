@@ -1,0 +1,18 @@
+{
+  "stamp": "20260924-211656",
+  "files": [
+    "db.js",
+    "filters.js"
+  ],
+  "when": "2026-09-24T21:16:56",
+  "ops": 24,
+  "maps": false,
+  "filters": [
+    "Saga Torneio U7 vs U6 (Super)",
+    "Saga Moro (Super)"
+  ],
+  "prevalidate": {
+    "erros": 0,
+    "avisos": 30
+  }
+}
